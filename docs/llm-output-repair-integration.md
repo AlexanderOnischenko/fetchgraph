@@ -15,14 +15,16 @@ python -m pip install -e '.[dev,mcp,demo]'
 ## Private crash recording
 
 Recording is **off** by default. A path on its own never enables
-capture. To opt in, explicitly set both the mode and an absolute private
-directory outside your Git worktree before starting Fetchgraph or the demo QA
+capture. To opt in, set the mode before starting Fetchgraph or the demo QA
 benchmark:
 
 ```bash
 export FETCHGRAPH_REPAIR_CRASH_CAPTURE=failed
-export FETCHGRAPH_REPAIR_DUMP_DIR="$HOME/private-llm-repair/fetchgraph"
 ```
+
+The default is the shared per-user directory provided by `llm-output-repair`.
+On macOS it is `~/Library/Application Support/LLM-output-repair/dumps`.
+Set `FETCHGRAPH_REPAIR_DUMP_DIR` to an absolute private directory to override it.
 
 Allowed modes are `off` (default, no capture, even if a stale directory
 variable remains) and `failed` (capture final parser failures). To disable
@@ -32,7 +34,7 @@ capture again, restart the application with:
 export FETCHGRAPH_REPAIR_CRASH_CAPTURE=off
 ```
 
-An invalid mode, or `failed` without a valid absolute private directory,
+An invalid mode, or `failed` with an invalid or inaccessible directory,
 raises a configuration error **at parser/engine construction, before LLM
 inference**. The application logs `LLM repair crash capture: OFF` or
 `LLM repair crash capture: FAILED storage=<path>` at INFO level.

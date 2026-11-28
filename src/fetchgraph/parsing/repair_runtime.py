@@ -35,16 +35,16 @@ def recorder_for(stage: str) -> CrashRecorder | None:
         raise ValueError(f"{ENV_CAPTURE} must be 'off' or 'failed'")
 
     configured = os.environ.get(ENV_DUMP_DIR)
-    if configured is None or not configured.strip():
-        raise ValueError(f"{ENV_DUMP_DIR} is required when {ENV_CAPTURE}=failed")
-    path = Path(configured).expanduser()
-    if not path.is_absolute():
-        raise ValueError(f"{ENV_DUMP_DIR} must name an absolute private directory")
+    path = None
+    if configured is not None:
+        path = Path(configured).expanduser()
+        if not path.is_absolute():
+            raise ValueError(f"{ENV_DUMP_DIR} must name an absolute private directory")
 
     recorder = CrashRecorder(
         directory=path,
         capture="failed",
         source={"project": "fetchgraph", "stage": stage},
     )
-    log.info("LLM repair crash capture: FAILED storage=%s", path)
+    log.info("LLM repair crash capture: FAILED storage=%s", recorder.directory)
     return recorder

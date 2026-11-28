@@ -93,13 +93,24 @@ def test_invalid_capture_mode_fails_early(monkeypatch, tmp_path, mode):
     assert not folder.exists()
 
 
-def test_failed_without_directory_fails_at_initialization(monkeypatch):
+def test_failed_uses_shared_default_directory(monkeypatch, tmp_path):
+    from llm_output_repair import CrashRecorder
+
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     monkeypatch.setenv(ENV_CAPTURE, "failed")
     monkeypatch.delenv(ENV_DUMP_DIR, raising=False)
-    with pytest.raises(ValueError, match=ENV_DUMP_DIR):
-        PlanParser()
-    with pytest.raises(ValueError, match=ENV_DUMP_DIR):
-        RetrievalEngine({})
+    shared = CrashRecorder().directory
+    assert shared.parts[-2:] == ("LLM-output-repair", "dumps")
+    parser = PlanParser()
+    with pytest.raises(OutputParserException):
+        parser.parse(raw('{"context_plan":'))
+    assert len(list(shared.glob("*.json"))) == 1
+    assert RetrievalEngine({})._plan_recorder.directory == shared
+
+
+def test_failed_empty_directory_fails_at_initialization(monkeypatch):
+    monkeypatch.setenv(ENV_CAPTURE, "failed")
     monkeypatch.setenv(ENV_DUMP_DIR, "")
     with pytest.raises(ValueError, match=ENV_DUMP_DIR):
         PlanParser()

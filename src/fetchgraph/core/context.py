@@ -110,17 +110,22 @@ class ContextPacker:
     def _estimate_tokens(text: str) -> int:
         return max(1, len(text) // 4)
 
-    def pack(self, items: List[ContextItem]) -> List[ContextItem]:
+    def pack(
+        self, items: List[ContextItem], *,
+        complete: Optional[Callable[[ContextItem, int], str | None]] = None,
+    ) -> List[ContextItem]:
         if not items:
             logger.info("ContextPacker: no items to pack (max_tokens=%d)", self.max_tokens)
 
         items = sorted(items, key=lambda x: x.tokens)
         out: List[ContextItem] = []
         budget = 0
+        kept_previews: list[int] = []
         total_tokens_before = sum(i.tokens for i in items)
 
         for it in items:
             if budget + it.tokens <= self.max_tokens:
+                kept_previews.append(len(out))
                 out.append(it)
                 budget += it.tokens
             else:
@@ -163,6 +168,19 @@ class ContextPacker:
                         self.max_tokens,
                     )
 
+        # Choose the original set of sources and summaries first. Only an original
+        # preview may consume the unused budget, without displacing another source.
+        if complete:
+            for index in kept_previews:
+                item = out[index]
+                allowance = self.max_tokens - budget + item.tokens
+                full = complete(item, allowance)
+                if full is not None:
+                    tokens = self._estimate_tokens(full)
+                    if tokens <= allowance:
+                        out[index] = item.model_copy(update={"text": full, "tokens": tokens})
+                        budget += tokens - item.tokens
+
         total_tokens_after = sum(i.tokens for i in out)
         logger.info(
             "ContextPacker: packed %d -> %d items, tokens≈%d -> ≈%d "
@@ -174,6 +192,9 @@ class ContextPacker:
             self.max_tokens,
         )
         return out
+
+
+_NATIVE_PACK = ContextPacker.pack
 
 
 # -----------------------------------------------------------------------------
@@ -571,7 +592,27 @@ class BaseGraphAgent:
             total_tokens_before,
         )
 
-        packed = self.packer.pack(gathered)
+        pack = self.packer.pack
+        if type(self.packer) is ContextPacker and getattr(pack, "__func__", None) is _NATIVE_PACK:
+            limits = {spec.provider: spec.max_tokens for spec in specs}
+
+            def complete(item: ContextItem, allowance: int) -> str | None:
+                render = getattr(self.providers[item.key], "serialize_complete_table", None)
+                if not callable(render):
+                    return None
+                limit = limits[item.key]
+                if limit:
+                    allowance = min(allowance, limit)
+                if allowance < 1:
+                    return None
+                # Native token estimation floors character count divided by four.
+                cap = allowance * 4 + 3
+                table = render(item.raw, max_chars=cap)
+                return table if isinstance(table, str) and len(table) <= cap else None
+
+            packed = pack(gathered, complete=complete)
+        else:
+            packed = pack(gathered)
         total_tokens_after = sum(i.tokens for i in packed)
         elapsed = time.perf_counter() - t0
         logger.info(

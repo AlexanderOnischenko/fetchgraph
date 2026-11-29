@@ -2,7 +2,9 @@ from __future__ import annotations
 
 """Base relational provider abstraction."""
 
+import io
 import json
+import math
 import re
 from typing import Any, List, Optional
 
@@ -155,6 +157,65 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
                 lines.append(f"... trimmed {len(obj.rows) - 10} rows ...")
             return "\n".join(lines) or "(empty result)"
         return str(obj)
+
+    def serialize_complete_table(self, obj: Any, *, max_chars: int) -> str | None:
+        """Return a complete rectangular row set in the available preview space."""
+        if getattr(self.serialize, "__func__", None) is not _DEFAULT_SERIALIZE:
+            return None
+        if not isinstance(obj, QueryResult) or obj.aggregations or len(obj.rows) <= 10:
+            return None
+        first = obj.rows[0]
+        width = len(first.data)
+        # Even one-character cells require separators, row brackets and column names.
+        if not width or len(obj.rows) * (2 * width + 2) > max_chars:
+            return None
+        columns = tuple(first.data)
+        if any(type(column) is not str for column in columns):
+            return None
+        stream = io.StringIO()
+
+        def write_array(values) -> bool:
+            stream.write("[")
+            for index, value in enumerate(values):
+                if index:
+                    stream.write(",")
+                left = max_chars - stream.tell()
+                kind = type(value)
+                if left < 1 or (kind is str and len(value) > left):
+                    return False
+                if kind is int and value.bit_length() > left * 4:
+                    return False
+                if value is not None and kind not in (bool, str, int, float):
+                    return False
+                if kind is float and not math.isfinite(value):
+                    return False
+                try:
+                    cell = json.dumps(value, ensure_ascii=False, allow_nan=False)
+                    if kind is str:
+                        cell.encode("utf-8")  # reject unpaired surrogates in the LLM-bound text
+                except ValueError:
+                    return False
+                if len(cell) > left:
+                    return False
+                stream.write(cell)
+            stream.write("]")
+            return True
+
+        stream.write('{"columns":')
+        if not write_array(columns):
+            return None
+        stream.write(',"rows":[')
+        for index, row in enumerate(obj.rows):
+            if row.related or row.entity != first.entity or len(row.data) != width:
+                return None
+            if any(k != expected for k, expected in zip(row.data, columns)):
+                return None
+            if index:
+                stream.write(",")
+            if not write_array(row.data.values()):
+                return None
+        stream.write("]}")
+        return stream.getvalue() if stream.tell() <= max_chars else None
 
   # --- SupportsDescribe API ---
     def describe(self) -> ProviderInfo:
@@ -347,5 +408,8 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
     def _handle_query(self, req: RelationalQuery) -> QueryResult:  # pragma: no cover - abstract
         raise NotImplementedError
 
+
+# Custom serializers own their textual projection, including any redactions.
+_DEFAULT_SERIALIZE = RelationalDataProvider.serialize
 
 __all__ = ["RelationalDataProvider"]

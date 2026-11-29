@@ -1,0 +1,76 @@
+{
+  "version": "v4 after complete-table checkpoint",
+  "selected_product": "7ca564e5814a2e6b6c547326e08914fbd4e3e1f6",
+  "native": {
+    "pandas": {
+      "run": "63fab813",
+      "total": 200,
+      "prior_checked_ok": 155,
+      "checked_ok": 156,
+      "changed_ids": [
+        "prod_top_003"
+      ],
+      "unchanged_answers_errors_and_grades": 199,
+      "status_counts": {
+        "ok": 156,
+        "mismatch": 9,
+        "error": 28,
+        "unchecked": 7
+      },
+      "missing_synthesis": 0,
+      "results_sha256": "7f3e539273ebbb91397e985e80e7c0bbdf1b4a51772a1a8348e0278e7a3beb95"
+    },
+    "sqlite": {
+      "run": "80b27268",
+      "total": 200,
+      "prior_checked_ok": 147,
+      "checked_ok": 148,
+      "changed_ids": [
+        "prod_top_003"
+      ],
+      "unchanged_answers_errors_and_grades": 199,
+      "status_counts": {
+        "ok": 148,
+        "error": 45,
+        "mismatch": 4,
+        "unchecked": 3
+      },
+      "missing_synthesis": 17,
+      "results_sha256": "24159a3276dc196276c522030e7c1ecbde9e673b822491805ae9145caabe9ea7"
+    }
+  },
+  "prior_manifest": "manifest.json",
+  "prior_selected_product": "ac8684e43a490dc25657f48794e0c16eba4900ca",
+  "table_candidate": "be4bc6e5aeea0f6b7bb6fa368d142c0ec144ad36",
+  "union_tape_sha256": "efda65baa1b6999e85658a7aa190938625174526711d0e75e9d1874bb1e88709",
+  "optional_acquisition": {
+    "run": "dfc0572d",
+    "executed": 200,
+    "verified_checked_ok": 157,
+    "out_of_checked": 175,
+    "missing_checked": 7,
+    "missing_unasserted": 7,
+    "unasserted_returned": 8,
+    "missing_ids": [
+      "agg_032",
+      "agg_033",
+      "agg_034",
+      "prod_ext_001",
+      "prod_top_002",
+      "items_003",
+      "cust_top_004",
+      "qa_006",
+      "qa_009",
+      "qa_010",
+      "qa_011",
+      "qa_015",
+      "qa_016",
+      "qa_025"
+    ],
+    "mode": "Cached transport envelopes, as of this checkpoint"
+  },
+  "rank_pilot": "fresh-ranking-pair.json",
+  "rank_controlled_archive": "archived-ranking.json",
+  "temporal_inventory": "archived-temporal-survey.json",
+  "hidden_evaluations": 0
+}

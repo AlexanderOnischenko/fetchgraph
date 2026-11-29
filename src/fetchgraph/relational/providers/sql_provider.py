@@ -2,7 +2,12 @@ from __future__ import annotations
 
 """SQL-backed relational provider that builds queries directly."""
 
+import math
 import sqlite3
+import statistics
+import threading
+import uuid
+import weakref
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, DefaultDict, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -25,6 +30,44 @@ from ..models import (
 )
 from ..semantic.backend import SemanticBackend
 from .base import RelationalDataProvider
+
+
+class _SqliteMedian:
+    """One aggregate instance per SQLite group, receiving SQLite storage values."""
+
+    def __init__(self):
+        self.values: list[float] = []
+
+    def step(self, value) -> None:
+        if value is None:
+            return
+        if not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError("MEDIAN requires finite numeric values")
+        self.values.append(float(value))
+
+    def finalize(self) -> float | None:
+        if not self.values:
+            return None
+        self.values.sort()
+        middle = len(self.values) // 2
+        if len(self.values) % 2:
+            return self.values[middle]
+        # Mean of two finite values without overflowing their intermediate sum.
+        return statistics.mean(self.values[middle - 1:middle + 1])
+
+
+@dataclass(frozen=True)
+class _MedianRegistration:
+    name: str
+
+    def __call__(self) -> _SqliteMedian:
+        return _SqliteMedian()
+
+
+# sqlite3.Connection cannot be weak-referenced. SQLite owns the aggregate factory
+# until the function is replaced or the connection closes. The cache owns neither.
+_median_registrations: weakref.WeakValueDictionary[int, _MedianRegistration] = weakref.WeakValueDictionary()
+_median_install_lock = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -444,6 +487,34 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             raise
         return True
 
+    def _sqlite_has_unary_function(self, name: str) -> bool:
+        # Preparation resolves the function without invoking a host callback.
+        try:
+            self.connection.execute(f"SELECT {name}(NULL) LIMIT 0").close()
+        except sqlite3.OperationalError as exc:
+            if str(exc) in {f"no such function: {name}", f"wrong number of arguments to function {name}()"}:
+                return False
+            raise
+        return True
+
+    def _sqlite_median(self) -> str:
+        if self._sqlite_has_unary_function("MEDIAN"):
+            return "MEDIAN"
+        identity = id(self.connection)
+        registration = _median_registrations.get(identity)
+        if registration is not None:
+            return registration.name
+        name = f"fetchgraph_median_{uuid.uuid4().hex}"
+        while self._sqlite_has_unary_function(name):
+            name = f"fetchgraph_median_{uuid.uuid4().hex}"
+        with _median_install_lock:
+            registration = _median_registrations.get(identity)
+            if registration is None:
+                registration = _MedianRegistration(name)
+                self.connection.create_aggregate(name, 1, registration)
+                _median_registrations[identity] = registration
+        return registration.name
+
     def _build_aggregations(
         self, req: RelationalQuery, index: JoinAliasIndex
     ) -> Tuple[List[str], List[str]]:
@@ -473,6 +544,8 @@ class SqlRelationalDataProvider(RelationalDataProvider):
                     agg_expr = f"COUNT(DISTINCT {col_ref})"
                 elif agg_func == "avg":
                     agg_expr = f"AVG({col_ref})"
+                elif agg_func.lower() == "median" and isinstance(self.connection, sqlite3.Connection):
+                    agg_expr = f"{self._sqlite_median()}({col_ref})"
                 else:
                     agg_expr = f"{agg_func.upper()}({col_ref})"
                 alias = spec.alias or f"{spec.agg}_{spec.field}"

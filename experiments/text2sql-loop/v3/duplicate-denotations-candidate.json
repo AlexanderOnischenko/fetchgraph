@@ -1,0 +1,65 @@
+{
+  "repair_version": "0.4.0",
+  "sqlite_version": "3.37.0",
+  "cases": [
+    {
+      "id": "agg_007",
+      "oracle_value": "2024-05-31",
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "correct_cell"
+    },
+    {
+      "id": "agg_010",
+      "oracle_value": 1723.77,
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "missing_median_function"
+    },
+    {
+      "id": "agg_016",
+      "oracle_value": 229,
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "correct_cell"
+    },
+    {
+      "id": "agg_018",
+      "oracle_value": 190,
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "correct_cell"
+    },
+    {
+      "id": "cust_323_city",
+      "oracle_value": "New York",
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "correct_cell"
+    },
+    {
+      "id": "cust_722_city",
+      "oracle_value": "Philadelphia",
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "correct_cell"
+    },
+    {
+      "id": "cust_722_orders",
+      "oracle_value": 2,
+      "plan": "accepted",
+      "pandas": "correct_cell",
+      "sqlite": "correct_cell"
+    },
+    {
+      "id": "cust_top_002",
+      "oracle_value": 13773.57,
+      "plan": "accepted",
+      "pandas": "wrong",
+      "pandas_matches_unweighted_unit_price_sum": true,
+      "unweighted_unit_price_sum_rounded": 3913.82,
+      "sqlite": "wrong",
+      "sqlite_matches_unweighted_unit_price_sum": true
+    }
+  ]
+}

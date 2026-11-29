@@ -111,6 +111,13 @@ class GroupBySpec(BaseModel):
     field: str
     alias: Optional[str] = None
 
+    def repeated_qualifier_field(self) -> str | None:
+        """Alternative spelling to try only after checking the literal physical name."""
+        qualifier, dot, name = self.field.partition(".")
+        if dot and qualifier == self.entity and name and "." not in name:
+            return name
+        return None
+
 
 class RelationalQuery(BaseModel):
     """Main relational query request."""

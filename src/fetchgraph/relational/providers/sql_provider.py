@@ -100,7 +100,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         )
 
     def _quote_ident(self, name: str) -> str:
-        return f'"{name}"'
+        return '"' + name.replace('"', '""') + '"'
 
     def _quote_table(self, name: str) -> str:
         if "." in name:
@@ -423,24 +423,26 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             root_entity=req.root_entity, root_alias=root_alias, by_key=by_key, by_entity=dict(by_entity)
         )
 
-    def _count_entity(self, req: RelationalQuery, spec: AggregationSpec, index: JoinAliasIndex) -> str | None:
+    def _count_entity(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
         if not isinstance(self.connection, sqlite3.Connection):
             return None
         role = self._joined_count_role(req, spec)
         if role is None:
             return None
-        # SQLite itself establishes absence, including case folding, views and
-        # physical columns omitted from the descriptor. Never probe a bare name.
-        table = self._quote_table(self._table_name(req.root_entity))
-        root = self._quote_ident(index.root_alias)
-        column = self._column_ref(index.root_alias, spec.field)
+        return None if self._sqlite_has_column(req.root_entity, spec.field) else role
+
+    def _sqlite_has_column(self, entity: str, field: str) -> bool:
+        # Qualified preparation honors SQLite case folding, views and columns
+        # omitted from descriptors. Propagate unrelated database errors.
+        table = self._quote_table(self._table_name(entity))
+        column = self._column_ref("t0", field)
         try:
-            self.connection.execute(f"SELECT {column} FROM {table} AS {root} LIMIT 0").close()
+            self.connection.execute(f"SELECT {column} FROM {table} AS t0 LIMIT 0").close()
         except sqlite3.OperationalError as exc:
-            if str(exc) == f"no such column: {index.root_alias}.{spec.field}":
-                return role
+            if str(exc) == f"no such column: t0.{field}":
+                return False
             raise
-        return None
+        return True
 
     def _build_aggregations(
         self, req: RelationalQuery, index: JoinAliasIndex
@@ -450,14 +452,20 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         for g in req.group_by:
             ent, fld = self._resolve_field(req.root_entity, g.field, g.entity)
-            col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
+            bound_alias = self._lookup_alias(ent, index)
+            short = g.repeated_qualifier_field()
+            if short is not None and isinstance(self.connection, sqlite3.Connection):
+                physical = index.by_key[ent].entity if ent != req.root_entity and ent in index.by_key else ent
+                if not self._sqlite_has_column(physical, fld):
+                    fld = short
+            col_ref = self._column_ref(bound_alias, fld)
             alias = self._select_alias(ent, fld, req.root_entity)
             select_parts.append(f"{col_ref} AS {self._quote_ident(alias)}")
             group_cols.append(col_ref)
 
         if req.aggregations:
             for spec in req.aggregations:
-                role = self._count_entity(req, spec, index)
+                role = self._count_entity(req, spec)
                 ent, fld = self._resolve_field(req.root_entity, spec.field, role)
                 col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg

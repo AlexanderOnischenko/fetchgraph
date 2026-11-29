@@ -360,7 +360,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         raise KeyError(f"Relation '{name}' not found")
 
     def _perform_join(
-        self, df: pd.DataFrame, relation, root_entity: str, referenced_entities: Set[str], joined_roles: dict[str, str]
+        self, df: pd.DataFrame, relation, root_entity: str, referenced_entities: Set[str],
+        joined_roles: dict[str, str], ambiguous_labels: set | None,
     ) -> pd.DataFrame:
         left_entity: Optional[str] = None
         right_entity: Optional[str] = None
@@ -414,6 +415,10 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 entity_prefixed = original_col_str.replace(f"{right_alias}__", f"{right_entity}__", 1)
                 if entity_prefixed not in df.columns and entity_prefixed not in right_df.columns:
                     right_df[entity_prefixed] = right_df[original_col_str]
+                elif ambiguous_labels is not None:
+                    ambiguous_labels.add(entity_prefixed)
+        if ambiguous_labels is not None:
+            ambiguous_labels.update(df.columns.intersection(right_df.columns))
         # Pandas normally matches missing keys to each other. SQL equality joins
         # keep each side's missing rows distinct, including for outer joins.
         marker = object()
@@ -468,11 +473,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                     referenced_entities.add(ent)
 
         joined_roles: dict[str, str] = {}
+        # A repeated qualifier may need a physical-name fallback after joins.
+        # Remember labels that Pandas suffixed or an entity synonym could not own.
+        ambiguous_labels = set() if any(g.repeated_qualifier_field() for g in req.group_by) else None
         # Reserve explicit relation keys for their own columns.
         referenced_entities.difference_update(req.relations)
         for rel_name in req.relations:
             relation = self._relation_by_name(rel_name)
-            df = self._perform_join(df, relation, req.root_entity, referenced_entities, joined_roles)
+            df = self._perform_join(df, relation, req.root_entity, referenced_entities, joined_roles, ambiguous_labels)
         for entity in requested - joined_roles.keys():
             if list(joined_roles.values()).count(entity) > 1:
                 raise ValueError(f"Ambiguous reference {entity!r}; use an explicit relation key")
@@ -483,7 +491,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             df = self._apply_filters(df, req.root_entity, req.filters, case_sensitive=req.case_sensitivity)
 
         if req.group_by or req.aggregations:
-            return self._aggregate(df, req)
+            return self._aggregate(df, req, joined_roles, ambiguous_labels)
 
         if req.select:
             base_columns = []
@@ -514,9 +522,31 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         ]
         return QueryResult(rows=rows, meta={"relations_used": req.relations})
 
-    def _aggregate(self, df: pd.DataFrame, req: RelationalQuery):
+    def _group_column(self, df: pd.DataFrame, root: str, group: GroupBySpec, roles: dict[str, str],
+                      ambiguous_labels: set | None) -> str:
+        short = group.repeated_qualifier_field()
+        entity = group.entity
+        if short is None or entity is None:
+            return self._resolve_column(df, root, group.field, entity)
+        if entity == root:
+            physical = self._get_frame(root).columns
+            field = group.field if group.field in physical else short
+            if field not in physical or field not in df.columns:
+                raise KeyError(f"Missing physical group column {root}.{field}")
+            return field
+        if entity not in roles and list(roles.values()).count(entity) != 1:
+            raise ValueError(f"Unresolved group role {entity!r}")
+        physical = self._get_frame(roles.get(entity, entity)).columns
+        field = group.field if group.field in physical else short
+        name = f"{entity}__{field}"
+        if field not in physical or name not in df.columns or (ambiguous_labels is not None and name in ambiguous_labels):
+            raise KeyError(f"Missing or ambiguous group column {entity}.{field}")
+        return name
+
+    def _aggregate(self, df: pd.DataFrame, req: RelationalQuery, joined_roles: dict[str, str],
+                   ambiguous_labels: set | None):
         if req.group_by:
-            group_cols = [self._resolve_column(df, req.root_entity, g.field, g.entity) for g in req.group_by]
+            group_cols = [self._group_column(df, req.root_entity, g, joined_roles, ambiguous_labels) for g in req.group_by]
             grouped = df.groupby(group_cols, dropna=False)
             agg_kwargs: Dict[str, Any] = {}
             for spec in req.aggregations:

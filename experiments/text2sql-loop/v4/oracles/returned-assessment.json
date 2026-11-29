@@ -1,0 +1,166 @@
+{
+  "oracle_sha256": "ecd099b9d751d76930dade33908886f09778e4a25b1ad01a5b0848578df9605a",
+  "native_results_sha256": "23ce10b99a37811e6fde61be4ab89f6d48a6d0dcd0c5a7997532ab99f220a4bb",
+  "cohort": 6,
+  "original_A1_score_delta": 0,
+  "cases": [
+    {
+      "id": "qa_001",
+      "artifact_sha256": {
+        "plan.json": "bcb49d84c253f439ed4768036e1be2f7c6cf17b3978ffc1c0dea03a4ea19ee19",
+        "context.json": "81420d5815f64aa5fb87996cef341b5167b5f31d163b6799b277363caaa879e3",
+        "answer.txt": "f5cca95ea4e307c2e091c800463e66211f6a72d9db6f10ec79d2d6fcc983cdee",
+        "status.json": "0e3c0b319d6525f94acd688788deb475a8aa509f133cef7dda6741303d232776"
+      },
+      "earliest_observed_wrong_boundary": "Planner counts orders at joined line grain and requests scalar aggregates beside row projections. Aggregation returns spend but discards profile, latest order and purchase details.",
+      "pandas": {
+        "grade": "partial",
+        "spend_matches": true,
+        "count_matches": false,
+        "profile_latest_purchases_present": false
+      },
+      "sqlite": {
+        "grade": "partial",
+        "spend_matches": true,
+        "count_matches": false,
+        "profile_latest_purchases_present": false
+      },
+      "final": {
+        "grade": "partial",
+        "spend_matches": true,
+        "count_matches": false,
+        "profile_latest_purchases_present": false
+      }
+    },
+    {
+      "id": "qa_005",
+      "artifact_sha256": {
+        "plan.json": "0f5e2effc39ea9832d954db2350b73a8d48f2c161cb21e383a283196a4a8061a",
+        "context.json": "3f9078a6b5570754e7dd22a42ec3f3908002aed3c26236b026e073c57c7e086b",
+        "answer.txt": "abe5c826b3fc621f6cc86b9118697b88f8d586ca968523d3a28fc47946a18400",
+        "status.json": "259b275942232ceb20b4a666f1415b35aa5ba7e9ce3499d7b3641f2ae59281bb"
+      },
+      "earliest_observed_wrong_boundary": "Planner requests grouped units with LIMIT 10 and no descending order. Both backends return ten groups before synthesis. Sorting those ten cannot recover the other nine leaders.",
+      "pandas": {
+        "grade": "partial",
+        "requested_top10_member_tuples": 1,
+        "outside_top10": 9
+      },
+      "sqlite": {
+        "grade": "partial",
+        "requested_top10_member_tuples": 1,
+        "outside_top10": 9
+      },
+      "final": {
+        "grade": "partial",
+        "requested_top10_member_tuples": 1,
+        "outside_top10": 9,
+        "matched_members_at_correct_rank": 0
+      }
+    },
+    {
+      "id": "qa_017",
+      "artifact_sha256": {
+        "plan.json": "84dcc58f0d5f3bfc958114a2dc52d5daad7d7ff2d042415cbfceaf44e4bc7502",
+        "context.json": "36c5258771c590c521fa7eda1ab15efde49b6a18459f937f538f249c5020d068",
+        "answer.txt": "46e77946a7ea64b880b976285e1b6f7df17a332059c0cc4d97e5063f0f94a01e",
+        "status.json": "f00fe335d0540c02d7145e4a6357cafa98d9c901781c6a9abda8c38b39fca81d"
+      },
+      "earliest_observed_wrong_boundary": "Planner fetches all customer lines without order ID, order total or selection of the most expensive order. The context contains four extra lines and cannot assign lines back to orders.",
+      "pandas": {
+        "grade": "partial",
+        "winning_order_identified": false,
+        "matched_winning_lines": 3,
+        "extraneous_lines": 4
+      },
+      "sqlite": {
+        "grade": "partial",
+        "winning_order_identified": false,
+        "matched_winning_lines": 3,
+        "extraneous_lines": 4
+      },
+      "final": {
+        "grade": "partial",
+        "winning_order_identified": false,
+        "matched_winning_lines": 3,
+        "extraneous_lines": 4
+      }
+    },
+    {
+      "id": "qa_019",
+      "artifact_sha256": {
+        "plan.json": "2c36afc7d0954d4e340936de5c09bdce6ebc5c649efec0ed59f3130e77769390",
+        "context.json": "ea0926ac5c3898ff2f3817216990833bbe382e9e7d793ea352d1ae6420673860",
+        "answer.txt": "fd5a1d1b18dcf407858bf747083f87f1e3f5875bac5f10fd0bc5c1fefd5b24e3",
+        "status.json": "6d8096e0aae3c40c2bddf34e6a1985aad56192494d0263d4ccb67f6eac7da934"
+      },
+      "earliest_observed_wrong_boundary": null,
+      "pandas": {
+        "grade": "complete",
+        "all_channels": 4,
+        "total_derivable": true
+      },
+      "sqlite": {
+        "grade": "complete",
+        "all_channels": 4,
+        "total_derivable": true
+      },
+      "final": {
+        "grade": "complete",
+        "explicit_total_matches": true,
+        "channel_counts_matched": 4
+      }
+    },
+    {
+      "id": "qa_020",
+      "artifact_sha256": {
+        "plan.json": "b7c7bc1691507a41919867794c4e785b27e16513733b506d91de28c8594826d7",
+        "context.json": "a56d276d390f8b7c79d029197ea91b6e85b2b958b9eac83b9397192dc4505d59",
+        "answer.txt": "55350181dad94fc453195df11e4395608834b8e475ceb1805931b1a3d8799892",
+        "status.json": "1a0e7b574ed2bc4b707ec8756c23cd65cf46d22e2d6ae94b88f485b1366057ae"
+      },
+      "earliest_observed_wrong_boundary": null,
+      "pandas": {
+        "grade": "complete",
+        "segment_means_matched": 3
+      },
+      "sqlite": {
+        "grade": "complete",
+        "segment_means_matched": 3
+      },
+      "final": {
+        "grade": "complete",
+        "segment_means_matched": 3
+      }
+    },
+    {
+      "id": "qa_021",
+      "artifact_sha256": {
+        "plan.json": "e67f6db4277420919d2ed5a4dcedae1aea2496f8c81887ce1e01fdf50174ddf8",
+        "context.json": "d42bcd89254dfd1b6a9ee5176229c3af2ef4f6883b04a7ef369a81bfc955acb9",
+        "answer.txt": "37473aff1d456034c13e573a988df39615162d2afbe107de3dde34e9b1963603",
+        "status.json": "1291274f21dd5ec79178992fa27ee4f4eb8bffd6d45c7e49e1aa4d3918657d94"
+      },
+      "earliest_observed_wrong_boundary": null,
+      "pandas": {
+        "grade": "complete",
+        "city_count_mean_median_tuples_matched": 8
+      },
+      "sqlite": {
+        "grade": "complete",
+        "city_count_mean_median_tuples_matched": 8
+      },
+      "final": {
+        "grade": "complete",
+        "city_count_mean_median_tuples_matched": 8
+      }
+    }
+  ],
+  "final_grade_counts": {
+    "complete": 3,
+    "partial": 3,
+    "wrong": 0,
+    "unavailable": 0
+  },
+  "same_input_opportunity": "The three incomplete plans respectively lack order-grain/distinct and detail/rank requests, explicit ranked selection before the limit, or an extremum and order identity. No correct deterministic provider fix demonstrated. SQLite's selected median fallback now matches the independent city medians for qa_021."
+}

@@ -1,0 +1,20 @@
+{
+  "id": "agg_037",
+  "native_status": "error",
+  "hashes": {
+    "plan.json": "5649f3b070f656c460c23e7c7e5e49cfd39897bf8b4e67f00073fc8e105e7355",
+    "status.json": "b0671d803b8e29c7261f1345d8c6d7668b89933202f749fea9241e3457a768be"
+  },
+  "original_assertion": false,
+  "a1_assertion": false,
+  "answer_denotation": "missing",
+  "plan_available": true,
+  "pandas": {
+    "denotation": "fetch_error",
+    "exception_type": "KeyError"
+  },
+  "sqlite": {
+    "denotation": "fetch_error",
+    "exception_type": "OperationalError"
+  }
+}

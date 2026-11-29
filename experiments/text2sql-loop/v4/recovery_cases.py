@@ -41,11 +41,13 @@ def evaluate(case, plan, envelope, synth, provider, adapter, output):
     schema = "; ".join(f"{e.name}({', '.join(c.name for c in e.columns)})" for e in provider.entities)
     client = adapter.client.with_options(max_retries=0)
     seen = set()
+    transport_error = None
     with (output / "calls.jsonl").open("x") as log:
         def emit(**row):
             print(json.dumps(row), file=log, flush=True)
 
         def invoke(prompt, /, sender):
+            nonlocal transport_error
             if sender not in {"generic_plan", "generic_synth"} or sender in seen:
                 raise ValueError("Attempt limit exceeded")
             seen.add(sender)
@@ -63,8 +65,14 @@ def evaluate(case, plan, envelope, synth, provider, adapter, output):
             model, temp = adapter._select_model(sender)
             emit(sender=sender, source="llm-proxy", started=datetime.now(timezone.utc).isoformat(),
                  prompt_sha256=h, model=model, temperature=temp, **extra)
-            response = client.chat.completions.create(model=model, temperature=temp,
-                messages=[{"role":"user","content":prompt}], timeout=2400, **extra)
+            try:
+                response = client.chat.completions.create(model=model, temperature=temp,
+                    messages=[{"role":"user","content":prompt}], timeout=2400, **extra)
+            except Exception as exc:
+                transport_error = type(exc).__name__
+                emit(sender=sender, ended=datetime.now(timezone.utc).isoformat(), prompt_sha256=h,
+                     exception=transport_error, status_code=getattr(exc, "status_code", None))
+                raise
             choice = response.choices[0]
             text = choice.message.content or ""
             (output / f"{sender}.txt").write_text(text)
@@ -76,8 +84,8 @@ def evaluate(case, plan, envelope, synth, provider, adapter, output):
         result = run_one(case, build_agent(invoke, provider), output, schema_path=Path("_demo_data/shop/schema.yaml"))
         (output / "result.json").write_text(json.dumps(result.to_json(), ensure_ascii=False))
         print(case.id, result.status, flush=True)
-        if result.error == "Connection error.":
-            raise ConnectionError("Proxy transport unavailable; reconcile this attempt before resuming")
+        if transport_error:
+            raise ConnectionError(f"Proxy request failed ({transport_error}); reconcile before resuming")
 
 
 def main():

@@ -1,0 +1,250 @@
+{
+  "initial_results_sha256": "ba7afa5a449830c3ccf02dd15f8739b9e325f26788f02492fbcb92dcaf939407",
+  "catalog_sha256": "b3efde68d64d29b66a1c2d4444b001ce455102d96a789d1a35f01e50e792964b",
+  "catalog_contains_identifier_spelling_anywhere": [
+    "customer_id",
+    "name",
+    "order_id",
+    "order_item_id",
+    "product_id"
+  ],
+  "catalog_lacks_identifier_spelling": [
+    "category",
+    "channel",
+    "city",
+    "in_stock",
+    "line_total",
+    "order_date",
+    "order_total",
+    "price",
+    "quantity",
+    "segment",
+    "signup_date",
+    "status",
+    "unit_price"
+  ],
+  "scoring": "Every case retains its original score. Field-stage evidence earns no asserted or narrative completion.",
+  "cases": [
+    {
+      "id": "items_002",
+      "plan_sha256": "dc1ff203ff39864b060095fab1a73f7190b51af5d39ef8d23c7f03cdd271dfd9",
+      "asserted": true,
+      "diagnosis": "Filter reads aggregate alias before grouping. Requires HAVING and a second count over qualifying groups.",
+      "initial_prompt_sha256": "f8273f7af5b6aa2102329cb9b50bd30375e9db85f4fd9d98ece888f1fbbc9306",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "901094471b5ac29ef1dd3825777cb9f97ca15bb215605d8119d010f252ab84a8"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "3e0b232e9b628654d379c089aa8b3987bc0546e58e79233590e99830af447dbb"
+      }
+    },
+    {
+      "id": "qa_002",
+      "plan_sha256": "d6ab08113efeaa13a3829f39540ab2ac45373d5614588f42f08d50419e1f7e61",
+      "asserted": false,
+      "diagnosis": "Both unqualified aggregate operands belong uniquely to the explicitly joined order_items table. Qualifying both recovers per-order quantities and counts. Group result omits order metadata and recency order.",
+      "initial_prompt_sha256": "12164dc78771277a93407955a5728476e678400173bf473a883a52c5ac98b902",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": true,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "3112d1d0da26e43aa650ea2108441123fc8e6fb5dd9900f1dfabeeba38668fa2",
+        "explicit_qualification": {
+          "order_counts_and_quantities_matched": 2,
+          "returned_order_date": false
+        }
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "424955cfea51b906d7629b97ddb7572303f5a7bc27bcbac732e70a69dfc6ab68",
+        "explicit_qualification": {
+          "order_counts_and_quantities_matched": 2,
+          "returned_order_date": false
+        }
+      }
+    },
+    {
+      "id": "qa_003",
+      "plan_sha256": "59830a3292a0de72979cc197059db3ef82a4435e239afafc63f06ebd06f0784f",
+      "asserted": false,
+      "diagnosis": "SUM of missing order_items.amount. Inferring line_total is a semantic substitution. Grouped result would still omit customer labels and top ordering.",
+      "initial_prompt_sha256": "daac175eadbdc24750d14bd7372deea49fa968303b9709ebb5df32b263bf5586",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "0b2e0fc6b4459bc1c9f94cedf48c675ea0d8f9ba34817d8ea4bbe0e496b36ed4"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "a7429e2e9539e2c989aabce04d90656bebed5fea31dd88fdea9da687ac6c1352"
+      }
+    },
+    {
+      "id": "qa_004",
+      "plan_sha256": "6c145e53eda9baad4965d3c5c9ea7990cea349619bdd8a9d3b6e41b4fce620cb",
+      "asserted": false,
+      "diagnosis": "SUM of missing order_items.amount. Grouped product IDs alone omit labels and requested revenue ranking.",
+      "initial_prompt_sha256": "4676a4b3eadd2468ab0d3b3f666b4b443401351563589cd42640f9b69ba1b9a7",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "0b2e0fc6b4459bc1c9f94cedf48c675ea0d8f9ba34817d8ea4bbe0e496b36ed4"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "f4693f1affee76adc98e892074db238a465d8b60336480797ed47edac422e1b0"
+      }
+    },
+    {
+      "id": "qa_007",
+      "plan_sha256": "d45c589333145a234888e4193cd468737220b7ed51caebd00ee343227c1b580c",
+      "asserted": false,
+      "diagnosis": "COUNT(1) can count rows when no such literal column exists. Joining order items changes the count grain to lines and the second operand is an unbound arithmetic expression. A row count alone cannot answer the question.",
+      "initial_prompt_sha256": "3b24957982bf2a7a0894ff378b0957f375c6bc2854ddbd64f4b5a57dfa39a7b4",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "eb2176b8349a7ec9874e9261c5ea2dcd022662b2b503ccc5f4aa331a1a2f797e"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "10908f1d08471da97d0dc55de07fa87cc9f2d202ef991a2230e5e231b92621d9"
+      }
+    },
+    {
+      "id": "qa_013",
+      "plan_sha256": "804d0cab167ba79b65051cd49b262dc8bcc3b2772854adf386a74904ee996a72",
+      "asserted": false,
+      "diagnosis": "WHERE uses a postaggregation count alias. Also requires total nonordering customers and a detail page. Qualifying customer or order fields alone cannot supply these.",
+      "initial_prompt_sha256": "2f0d68d418d840bca422261acec5ef04d6273907fad77efb536ce9f93d6d0da0",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "20450bf96c3ab7a260faf86153e4436bfce8ab1bfada937909e00e672e05e423"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "f555b1f33f31b053c930ac83d5ab802a88a155e6360347e07cbc17035cf421ab"
+      }
+    },
+    {
+      "id": "qa_014",
+      "plan_sha256": "2c353809c3a3ec1d9e62cb2c8a1552bc7bd84742a4164e67ace5cee4366a62dd",
+      "asserted": false,
+      "diagnosis": "COUNT(*) can count rows where in_stock=0. Scalar aggregation discards requested product details. Independent SQL finds three matching IDs.",
+      "initial_prompt_sha256": "b182a712b90f83af1327eb45161357b60053f523f9bf86ae0ea89138fef26485",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "partial",
+        "independent_count": 3,
+        "requested_detail_rows": 3,
+        "returned_detail_rows": 0
+      },
+      "sqlite": {
+        "outcome": "partial",
+        "independent_count": 3,
+        "requested_detail_rows": 3,
+        "returned_detail_rows": 0
+      }
+    },
+    {
+      "id": "qa_018",
+      "plan_sha256": "f4c16cb0a76b1eaabaf6cf5c22549c4d016b92c0ac7169b1a157ec49748c8d91",
+      "asserted": false,
+      "diagnosis": "Arithmetic is encoded as a field. The language has no arithmetic-expression operand. Even a mathematically correct scalar sum omits line-by-product details and the requested reconciliation.",
+      "initial_prompt_sha256": "de82f4552f7f2c47606640e4329d821935a057bdb541b2d1fd9cfdf0bfd44130",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "1d99bd8d952ed6998352fe7c2863bd805656b2e14d796cda0fec0f55e8e442a2"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "9490b90bdb1126108ba707a62770a7c1dd2227ae7af16779e3c0429b5c3278a5"
+      }
+    },
+    {
+      "id": "qa_022",
+      "plan_sha256": "64fb7845996d74117087d8ed30aaeef31a65d688c61cd1a880339c9aa7aa9e0f",
+      "asserted": false,
+      "diagnosis": "SUM of missing order_items.amount and count of order IDs after joining lines can duplicate orders. Missing full labels and descending ranking.",
+      "initial_prompt_sha256": "f52fa503f9f2a7d349879168a2f2ca42a290747b5900dd57359b349513e04803",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "0b2e0fc6b4459bc1c9f94cedf48c675ea0d8f9ba34817d8ea4bbe0e496b36ed4"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "a7429e2e9539e2c989aabce04d90656bebed5fea31dd88fdea9da687ac6c1352"
+      }
+    },
+    {
+      "id": "qa_023",
+      "plan_sha256": "1c78d5d2e1de82885bf7c73d6e1e5c412f3ef49cdd58c4aedc8e117d1e229e7d",
+      "asserted": false,
+      "diagnosis": "Unqualified channel and category have unique explicit peers. Fully qualifying both still leaves amount unbound and no ranking by revenue.",
+      "initial_prompt_sha256": "63a5392e2ad5840c33c0080793f65ea2db1f31b8ab8af15e9817051c960ad3a0",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "6769a2135d63eee6b247f066367ef863790ed638f36ffde6fe38566e8335d353",
+        "explicit_qualification": "still_missing_amount"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "6d8e235961afff83637d07b44fda9688695fc474b0b76e23db932f6cc47fddff",
+        "explicit_qualification": "still_missing_amount"
+      }
+    },
+    {
+      "id": "qa_024",
+      "plan_sha256": "4e3fba6febbebc316b5425940294c3227471f1d5a3f070dd476783b0f911c9ed",
+      "asserted": false,
+      "diagnosis": "SUM of units_sold uses its own result alias as input. No physical operand or explicit ranking; substituting quantity is a semantic choice.",
+      "initial_prompt_sha256": "8fcf60f0c00e11bb5aaf65ba0b7a7594536a773256fbb4895b51fbec9cb91c11",
+      "line_total_named_in_complete_prompt": false,
+      "quantity_named_in_complete_prompt": false,
+      "pandas": {
+        "outcome": "rejected",
+        "error_class": "KeyError",
+        "error_sha256": "90284382448fdf114fc0255b7dc03ba8bae413a9e81d7bb929d57c75e53bb47a"
+      },
+      "sqlite": {
+        "outcome": "rejected",
+        "error_class": "OperationalError",
+        "error_sha256": "9777cf059b57912898d53c3e33ff447ad9cb151fd9a2530aa542b5ceeb180166"
+      }
+    }
+  ]
+}

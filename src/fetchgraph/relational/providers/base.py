@@ -9,6 +9,7 @@ from typing import Any, List, Optional
 from ...core.models import ProviderInfo
 from ...core.protocols import ContextProvider, SupportsDescribe
 from ..models import (
+    AggregationSpec,
     EntityDescriptor,
     ComparisonFilter,
     QueryResult,
@@ -73,6 +74,26 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return text
         value = int(text)
         return value if -(2**63) <= value < 2**63 else text
+
+    def _joined_count_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        """Eligible alternative to a missing root operand on an explicitly joined scalar count."""
+        if (spec.agg != "count" or not spec.field.isascii() or not spec.field.isidentifier() or len(req.aggregations) != 1
+                or len(req.relations) != 1 or req.select or req.group_by or req.semantic_clauses
+                or req.offset or req.limit == 0 or spec.field.lower() in {"rowid", "oid", "_rowid_"}):
+            return None
+        roles = [edge for edge in self.relations if edge.name == req.relations[0]]
+        if len(roles) != 1:
+            return None
+        edge = roles[0]
+        ends = {edge.from_entity, edge.to_entity}
+        if (len(ends) != 2 or req.root_entity not in ends or edge.name == req.root_entity
+                or not edge.name.isidentifier()):
+            return None
+        peer, = ends - {req.root_entity}
+        if any(table.name == peer and any(col.name == spec.field for col in table.columns)
+               for table in self.entities):
+            return edge.name
+        return None
 
     # --- ContextProvider API ---
     def fetch(self, feature_name: str, selectors: Optional[SelectorsDict] = None, **kwargs) -> Any:

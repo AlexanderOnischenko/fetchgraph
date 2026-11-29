@@ -528,7 +528,20 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
         agg_results: Dict[str, AggregationResult] = {}
         for spec in req.aggregations:
-            col = self._resolve_column(df, req.root_entity, spec.field)
+            field, role = spec.field, None
+            if field not in df.columns:
+                role = self._joined_count_role(req, spec)
+                if role is not None:
+                    physical = self._get_frame(req.root_entity).columns
+                    folded = [col for col in physical if isinstance(col, str)
+                              and col.isascii() and col.lower() == field.lower()]
+                    if len(folded) > 1 or f"{role}__{field}" in physical:
+                        raise ValueError(f"Ambiguous count field {field!r}")
+                    if folded:
+                        field, role = folded[0], None
+                    elif f"{role}__{field}" not in df.columns:
+                        raise KeyError(f"Missing physical count column {role}.{field}")
+            col = self._resolve_column(df, req.root_entity, field, role)
             if spec.agg == "count_distinct":
                 value = df[col].nunique(dropna=True)
             elif spec.agg == "count":

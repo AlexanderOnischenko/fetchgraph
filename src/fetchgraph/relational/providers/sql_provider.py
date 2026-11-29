@@ -2,6 +2,7 @@ from __future__ import annotations
 
 """SQL-backed relational provider that builds queries directly."""
 
+import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, DefaultDict, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -422,6 +423,25 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             root_entity=req.root_entity, root_alias=root_alias, by_key=by_key, by_entity=dict(by_entity)
         )
 
+    def _count_entity(self, req: RelationalQuery, spec: AggregationSpec, index: JoinAliasIndex) -> str | None:
+        if not isinstance(self.connection, sqlite3.Connection):
+            return None
+        role = self._joined_count_role(req, spec)
+        if role is None:
+            return None
+        # SQLite itself establishes absence, including case folding, views and
+        # physical columns omitted from the descriptor. Never probe a bare name.
+        table = self._quote_table(self._table_name(req.root_entity))
+        root = self._quote_ident(index.root_alias)
+        column = self._column_ref(index.root_alias, spec.field)
+        try:
+            self.connection.execute(f"SELECT {column} FROM {table} AS {root} LIMIT 0").close()
+        except sqlite3.OperationalError as exc:
+            if str(exc) == f"no such column: {index.root_alias}.{spec.field}":
+                return role
+            raise
+        return None
+
     def _build_aggregations(
         self, req: RelationalQuery, index: JoinAliasIndex
     ) -> Tuple[List[str], List[str]]:
@@ -437,7 +457,8 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         if req.aggregations:
             for spec in req.aggregations:
-                ent, fld = self._resolve_field(req.root_entity, spec.field, None)
+                role = self._count_entity(req, spec, index)
+                ent, fld = self._resolve_field(req.root_entity, spec.field, role)
                 col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg
                 if agg_func == "count_distinct":

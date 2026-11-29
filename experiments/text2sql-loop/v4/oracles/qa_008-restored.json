@@ -1,0 +1,33 @@
+{
+  "case": "qa_008",
+  "oracle_sha256": "6d7b0ed35c6d6edf4e929bc4f113a430fb355c83b33d467d02b78fbce796a397",
+  "run": "20261129_175528_4291fd64",
+  "original_assertion": null,
+  "A1_assertion": null,
+  "original_score_delta": 0,
+  "hashes": {
+    "plan.json": "bdf99a32cff08e9f82651c0c49f056a3dd3b9c34e177511b76bff5f9bd33cfff",
+    "context.json": "43aaef0d1022ff11e92edd3ce096034cbd4609b4a9ef24c86d38a2d41971bd8c",
+    "answer.txt": "b0f44b6f9e8bc0fb3e4793d908cedb13fd623b9938770ef1bdd2a0ac5665f883",
+    "status.json": "728cf54207f621b39e5ce835544c71ffb28320e4f78f4a52dc27cd508dd8365e"
+  },
+  "pandas": {
+    "denotation": "correct",
+    "unique_statuses": 5,
+    "count_matches": 5,
+    "revenue_matches": 5
+  },
+  "sqlite": {
+    "denotation": "correct",
+    "unique_statuses": 5,
+    "count_matches": 5,
+    "revenue_matches": 5
+  },
+  "final": {
+    "denotation": "correct",
+    "format": "table",
+    "unique_statuses": 5,
+    "count_matches": 5,
+    "revenue_matches": 5
+  }
+}

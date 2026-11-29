@@ -1,0 +1,99 @@
+{
+  "development_revision": "2e04d01",
+  "archived_reference": "release native tape replay 42891e63",
+  "results_sha256": "7cff459c4ddc1dbce9b2e216a0e11dba7b22d64f6ff6d7f1953dfd1fe7f51f3b",
+  "coverage": "All ten original asserted mismatches. Evidence uses 0.4.0 native normalized plans and exact-prompt-digest archived responses. No hidden cases, fresh inference or answer-derived selectors.",
+  "cases": [
+    {
+      "id": "agg_013",
+      "planner_sha256": "c931239abe9c9b1155a56ea80f2cbe7e60deec80021a8387f04c9ea1c78f3f01",
+      "plan_sha256": "24388669c81b8884d7dfb1d4416d3719bddecb91886e559052be007b36578a28",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Every order ID and total reaches both providers, but only ten rows appear in the preview. The winning order is outside the preview. Missing argmax in the plan."
+    },
+    {
+      "id": "agg_014",
+      "planner_sha256": "e4b75b6a23ef4ba1eaca9becb760892bf455b77a3f264d903db892bffa817cf0",
+      "plan_sha256": "42d0e78a69cc9053cda138f46131e3cfb1b6be5b7caf008d2f40db97448ae45e",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "The scalar MIN(total) and ID projection do not establish argmin or a tie policy. SQL returns two legitimate IDs. Only one matches the original assertion."
+    },
+    {
+      "id": "agg_035",
+      "planner_sha256": "db943e9394c0ade6eb8d94f16697015590ad9f9fad486c95f076cd377839afb8",
+      "plan_sha256": "daba7487f772aa77f83e96c67391f920e52c5b9528559d39d781f1c3de55ec91",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Equality compares a full date to YYYY-MM. SQLite soft matching happens to count the expected range on this dataset and Pandas does not. A range predicate must come from the plan or a defined date-granularity operator."
+    },
+    {
+      "id": "prod_ext_003",
+      "planner_sha256": "f902c986d021b2be428ef90363fb8d56469d96900789c655c42562d716603814",
+      "plan_sha256": "b4f1ca4815ab8351330b30ee55089d2b7623dcead5ce308765f1e74a2294993f",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Scalar MIN(price) loses the winning row identity. An ID projection beside an aggregate does not specify its associated row."
+    },
+    {
+      "id": "prod_top_001",
+      "planner_sha256": "eaa6219cbc864dede27bfc2b94d3059c4c50a3c2351d8d252bdcd89ac3424e7d",
+      "plan_sha256": "5f16460104d8be92f25d5b5741856b9079fe343fb67e89dac07521dd1428bbb3",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "A per-product revenue sum with LIMIT 1 omits direction and rank column. Ordering is missing before LIMIT."
+    },
+    {
+      "id": "prod_top_003",
+      "planner_sha256": "d40c6774d21587497b786d6337338e0c5cf8626042d6e7e0f6b67154328a6397",
+      "plan_sha256": "afffdf2f044764d93fb23115ed42abcf6de464050ac8257f907ffcf004515af6",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Full per-product quantity sums allow an independent maximum. First ten serialized rows omit it. Explicit ranking or a result-wide operation is necessary."
+    },
+    {
+      "id": "cust_top_001",
+      "planner_sha256": "819b1a642b22844b79e5dbe811333de4ed3a24abe5613e6da80b7f0eb840ad1c",
+      "plan_sha256": "f584a31257b74b6e4705491b76f271ce118484743ec9e11d692d76521e4d5d8a",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "A per-customer spend sum with LIMIT 1 omits direction and rank column. Customer relations do not establish ranking."
+    },
+    {
+      "id": "cust_top_002",
+      "planner_sha256": "c1744de3801f3c8efe9d471b891bc7119e34814ffca34f1a521dd4cc6bb2819e",
+      "plan_sha256": "d014710a4535184374678a28c212da330760616b46dcef9e234065048721f905",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Both providers execute the specified SUM(products.price) instead of extended line totals or order totals for the customer. This is a metric selection error."
+    },
+    {
+      "id": "prod_112_sold_qty",
+      "planner_sha256": "e11bb7c5cfbba8e94df635d46dccd8f7cfbe484c8d0afbae7e5f56f83aba26b4",
+      "plan_sha256": "a9a0e7d92a48f94bc580daebdca44ba61bcf83a92d459fe7a3e1847fa71344ab",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Independent SQL and native answer agree on 17. The old literal is incorrect. Existing A1 already fixes it."
+    },
+    {
+      "id": "prod_112_sold_rev",
+      "planner_sha256": "a606be806e0830b11866a18eff77439a05fc135115fcdfa10265b76652026cf9",
+      "plan_sha256": "fcc5061a2b3d1f6ba91e0b5708ee004ffe1f0ad63752d7d5ab6ed26a6645635e",
+      "explicit_rank_keys_in_response": [],
+      "raw_order_or_direction_token": false,
+      "source_rank_keys_in_normalized_selectors": [],
+      "conclusion": "Independent SQL and native answer agree on 5757.73. The old literal is incorrect. Existing A1 already fixes it."
+    }
+  ],
+  "assessment": "No current rank operand or direction was discarded on any of these six ranking failures. An explicit query-level order over group metrics with defined tie and pagination rules is a separate planner/provider feature; no same-tape gain can be claimed from adding executor sort alone. Two full-result cases may support a separately measured serializer/synthesis treatment. For the other two original oracle defects preserve the original score and existing A1."
+}

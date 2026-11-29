@@ -1,0 +1,283 @@
+{
+  "qa_012": {
+    "plan_sha256": "44280baef678d44a94c24ca4be8839277ceddb87e501b567a9807dc6ad652d4a",
+    "reference_sql": "SELECT c.city,COUNT(DISTINCT o.customer_id) FROM orders AS o JOIN customers AS c ON c.customer_id=o.customer_id GROUP BY c.city ORDER BY c.city",
+    "reference_rows": [
+      [
+        "Chicago",
+        59
+      ],
+      [
+        "Houston",
+        84
+      ],
+      [
+        "Los Angeles",
+        85
+      ],
+      [
+        "New York",
+        73
+      ],
+      [
+        "Philadelphia",
+        86
+      ],
+      [
+        "Phoenix",
+        66
+      ],
+      [
+        "San Antonio",
+        78
+      ],
+      [
+        "San Diego",
+        81
+      ]
+    ],
+    "pandas": {
+      "rows": 8,
+      "all_city_counts_match": true,
+      "context_sha256": "1a323ca6474168c7369694cdf2f1ee6d745453c4757447d00466fde567f0bcde"
+    },
+    "sqlite": {
+      "rows": 8,
+      "all_city_counts_match": true,
+      "context_sha256": "1a323ca6474168c7369694cdf2f1ee6d745453c4757447d00466fde567f0bcde"
+    }
+  },
+  "synthetic": [
+    {
+      "witness": "unique entity name",
+      "pandas": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            2
+          ],
+          [
+            "B",
+            1
+          ]
+        ]
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            2
+          ],
+          [
+            "B",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "explicit repeated-alias origin",
+      "pandas": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            2
+          ],
+          [
+            "B",
+            1
+          ]
+        ]
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            2
+          ],
+          [
+            "B",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "explicit repeated-alias destination",
+      "pandas": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            1
+          ],
+          [
+            "B",
+            2
+          ]
+        ]
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            1
+          ],
+          [
+            "B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "ambiguous peer",
+      "pandas": {
+        "result": "rejected",
+        "exception": "ValueError"
+      },
+      "sqlite": {
+        "result": "rejected",
+        "exception": "ValueError"
+      }
+    },
+    {
+      "witness": "missing explicit join with physical root impersonator",
+      "pandas": {
+        "result": "rejected",
+        "exception": "ValueError"
+      },
+      "sqlite": {
+        "result": "rejected",
+        "exception": "ValueError"
+      }
+    },
+    {
+      "witness": "undeclared short column",
+      "pandas": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            1
+          ],
+          [
+            "B",
+            2
+          ]
+        ]
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            1
+          ],
+          [
+            "B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "undeclared literal dotted column",
+      "pandas": {
+        "result": "expected",
+        "rows": [
+          [
+            "literal",
+            3
+          ]
+        ]
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "literal",
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "undeclared literal dotted root",
+      "pandas": {
+        "result": "expected",
+        "rows": [
+          [
+            "literal",
+            3
+          ]
+        ]
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "literal",
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "root alias materialized collision",
+      "pandas": {
+        "result": "rejected",
+        "exception": "KeyError"
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            1
+          ],
+          [
+            "B",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "witness": "missing root short column with root-prefixed physical column",
+      "pandas": {
+        "result": "rejected",
+        "exception": "KeyError"
+      },
+      "sqlite": {
+        "result": "rejected",
+        "exception": "OperationalError"
+      }
+    },
+    {
+      "witness": "two joined roles collide on materialized name",
+      "pandas": {
+        "result": "rejected",
+        "exception": "KeyError"
+      },
+      "sqlite": {
+        "result": "expected",
+        "rows": [
+          [
+            "A",
+            1
+          ],
+          [
+            "B",
+            2
+          ]
+        ]
+      }
+    }
+  ]
+}

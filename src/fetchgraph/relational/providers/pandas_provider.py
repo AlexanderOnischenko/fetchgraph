@@ -360,7 +360,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         raise KeyError(f"Relation '{name}' not found")
 
     def _perform_join(
-        self, df: pd.DataFrame, relation, root_entity: str, referenced_entities: Set[str]
+        self, df: pd.DataFrame, relation, root_entity: str, referenced_entities: Set[str], joined_roles: dict[str, str]
     ) -> pd.DataFrame:
         left_entity: Optional[str] = None
         right_entity: Optional[str] = None
@@ -372,12 +372,12 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             right_entity = relation.to_entity
             left_field = relation.join.from_column
             right_field = relation.join.to_column
-        elif relation.from_entity == root_entity or any(col.startswith(f"{relation.from_entity}__") or col == relation.from_entity for col in df.columns):
+        elif relation.from_entity == root_entity or relation.from_entity in joined_roles.values():
             left_entity = relation.from_entity
             right_entity = relation.to_entity
             left_field = relation.join.from_column
             right_field = relation.join.to_column
-        elif relation.to_entity == root_entity or any(col.startswith(f"{relation.to_entity}__") or col == relation.to_entity for col in df.columns):
+        elif relation.to_entity == root_entity or relation.to_entity in joined_roles.values():
             left_entity = relation.to_entity
             right_entity = relation.from_entity
             left_field = relation.join.to_column
@@ -388,10 +388,19 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         if left_entity is None or right_entity is None or left_field is None or right_field is None:
             raise ValueError(f"Relation '{relation.name}' is missing join information")
 
-        left_col = self._resolve_column(df, root_entity, left_field, left_entity)
+        right_alias = relation.name or right_entity
+        if right_alias in joined_roles:
+            raise ValueError(f"Duplicate relation key {right_alias!r}")
+        source_role = left_entity
+        if left_entity != root_entity and left_entity not in joined_roles:
+            sources = [role for role, entity in joined_roles.items() if entity == left_entity]
+            if len(sources) != 1:
+                raise ValueError(f"Ambiguous join source {left_entity!r}")
+            source_role = sources[0]
+        joined_roles[right_alias] = right_entity
+        left_col = self._resolve_column(df, root_entity, left_field, source_role)
         right_df = self._get_frame(right_entity).copy()
         right_df["__merge_key"] = right_df[right_field]
-        right_alias = relation.name or right_entity
         # Pandas' typing expects the key and value to share the same hashable type,
         # so keep the mapping generic instead of fixing the value to ``str``.
         rename_map: Dict[Hashable, Hashable] = {
@@ -450,16 +459,23 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         df = self._get_frame(req.root_entity).copy()
         base_columns = list(df.columns)
         related_columns: Dict[str, Tuple[str, str]] = {}
-        referenced_entities = self._collect_referenced_entities(req)
+        requested = self._collect_referenced_entities(req)
+        referenced_entities = set(requested)
         for rel_name in req.relations:
             relation = self._relation_by_name(rel_name)
             for ent in (relation.from_entity, relation.to_entity):
                 if ent != req.root_entity:
                     referenced_entities.add(ent)
 
+        joined_roles: dict[str, str] = {}
+        # Reserve explicit relation keys for their own columns.
+        referenced_entities.difference_update(req.relations)
         for rel_name in req.relations:
             relation = self._relation_by_name(rel_name)
-            df = self._perform_join(df, relation, req.root_entity, referenced_entities)
+            df = self._perform_join(df, relation, req.root_entity, referenced_entities, joined_roles)
+        for entity in requested - joined_roles.keys():
+            if list(joined_roles.values()).count(entity) > 1:
+                raise ValueError(f"Ambiguous reference {entity!r}; use an explicit relation key")
 
         df = self._apply_semantic_clauses(df, req.root_entity, req.semantic_clauses)
 

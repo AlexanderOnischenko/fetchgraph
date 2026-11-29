@@ -284,3 +284,37 @@ def test_case_sensitive_string_filter_remains_strict():
     res = provider.fetch("demo", selectors=req.model_dump())
 
     assert [row.data["name"] for row in res.rows] == []
+
+
+def test_repeated_table_reference_requires_role_and_preserves_named_roles():
+    provider = _make_provider()
+    first = provider.relations[0]
+    second = first.model_copy(update={"name": "other_customer"})
+    provider.relations.append(second)
+    base = {"op": "query", "root_entity": "order",
+            "relations": [first.name, second.name], "select": [{"expr": "id"}]}
+    def fetch(entity):
+        return provider.fetch("roles", {**base, "filters": {
+            "entity": entity, "field": "name", "op": "=", "value": "Alice"}})
+    with pytest.raises(ValueError, match="Ambiguous"):
+        fetch("customer")
+    assert [r.data["id"] for r in fetch(first.name).rows] == [101, 103]
+    assert [r.data["id"] for r in fetch(second.name).rows] == [101, 103]
+
+
+def test_later_role_with_entity_name_preserves_earlier_join_source():
+    frames = {"a": pd.DataFrame({"b_fk": [21], "d_fk": [45]}),
+              "b": pd.DataFrame({"id": [21], "c_fk": [30]}),
+              "c": pd.DataFrame({"id": [30], "value": [77]}),
+              "d": pd.DataFrame({"id": [45]})}
+    def edge(name, left, fk, right):
+        return RelationDescriptor(name=name, from_entity=left, to_entity=right,
+                                  join=RelationJoin(from_entity=left, from_column=fk,
+                                                    to_entity=right, to_column="id"))
+    relations = [edge("ab", "a", "b_fk", "b"), edge("bc", "b", "c_fk", "c"), edge("b", "a", "d_fk", "d")]
+    entities = [EntityDescriptor(name=n, columns=[ColumnDescriptor(name=c) for c in frame])
+                for n, frame in frames.items()]
+    provider = PandasRelationalDataProvider("test", entities, relations, frames)
+    result = provider.fetch("path", {"op": "query", "root_entity": "a", "relations": ["ab","bc","b"],
+                                    "select": [{"expr": "bc.value"}]})
+    assert [row.related["bc"]["value"] for row in result.rows] == [77]

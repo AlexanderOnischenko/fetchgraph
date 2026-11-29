@@ -27,6 +27,7 @@ class LLMSettings(BaseModel):
     synth_temperature: float = 0.2
     timeout_s: float | None = None
     retries: int | None = None
+    recover_empty_plan: bool = False
 
     @field_validator("base_url")
     @classmethod

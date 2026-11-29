@@ -10,6 +10,7 @@ import statistics
 import time
 import uuid
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Protocol, TypedDict
 
@@ -139,6 +140,15 @@ class AgentRunner:
             ],
         )
 
+        from fetchgraph.relational import RelationalDataProvider
+        from .llm.openai_adapter import OpenAILLM
+
+        if isinstance(llm, OpenAILLM) and llm.recover_empty_plan and isinstance(provider, RelationalDataProvider):
+            columns = "; ".join(
+                f"{entity.name}({', '.join(col.name for col in entity.columns)})"
+                for entity in provider.entities
+            )
+            llm = partial(llm, recovery_columns=columns)
         self.agent: BaseGraphAgent = create_generic_agent(
             llm_invoke=llm,
             providers={provider.name: provider},

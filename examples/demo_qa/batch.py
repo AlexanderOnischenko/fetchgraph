@@ -1294,6 +1294,7 @@ def handle_batch(args) -> int:
             "synth_model": llm_settings.synth_model,
             "plan_temperature": llm_settings.plan_temperature,
             "synth_temperature": llm_settings.synth_temperature,
+            "recover_empty_plan": getattr(llm_settings, "recover_empty_plan", False),
             "base_url": llm_settings.base_url or "https://api.openai.com/v1",
         },
         "enable_semantic": args.enable_semantic,

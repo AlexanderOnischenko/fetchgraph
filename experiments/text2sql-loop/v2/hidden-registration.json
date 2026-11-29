@@ -1,0 +1,25 @@
+{
+  "registered_utc": "2026-11-29T13:36:02.602794+00:00",
+  "protocol": "fetchgraph-text2sql-v2-hidden-1",
+  "operator_cutoff": "before v2 product tuning",
+  "entry": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+  "assessor": "independent gpt-6.2-astra high",
+  "cases": 8,
+  "answerable": 6,
+  "expected_typed_rejection": 2,
+  "backend_observations_per_arm": 16,
+  "request_reserve": 64,
+  "private_artifact_sha256": {
+    "cases.jsonl": "1de9f40c3bac5587187773bfee7f2ade1338111c82ae1643445cc4599aa1acc0",
+    "data/pigment.csv": "5b6f04b2859530eb2ec4dc21a5d82b827cf12e548d120ddc6e5e6a1c02b0532e",
+    "data/reading.csv": "a8672eaf2f7fc04decf9b5a8b69a5345bbaf9bf3c6c127e75309562e8ac6cf32",
+    "data/schema.yaml": "9fb58b1a1687389ba8376ffdad4e936d5ececac2f29e213d0d1ddf84893feac4",
+    "data/tile.csv": "e1a64b0950cd2de05ccf7edbd7707362460d5e1c391a1e9d56602d8a793861f4",
+    "grade.py": "884e9f45fb94bad5c56d28cc8c7ccd1dc9403441fbab17c8fd0bfdb11e892b42",
+    "oracle.json": "b9d22a897de5f05f2ccdefa1bb18797d4518baae95f48ecffa2b032461389b9c",
+    "schema.sql": "d6a3b2377d6c23388995917f82c58352780c43bd70cf92dd326cc36063d3c2d4"
+  },
+  "arm_policy": "Evaluate the fixed v2 entry and the one frozen final candidate once. Run native Pandas NL-to-answer with verified fresh requests and compare both native backends on the exact resulting plans. Never score missing observations as passes or remove them from the eight-case denominator.",
+  "grading": "All six answerable questions require exact complete one-column denotation and a correct final answer. Exact decimal numeric equality, exact text labels stripped of surrounding whitespace, unordered row bags retaining multiplicity and NULL. A rejection requires the registered exception class and diagnostic at binding/validation/fetch; unsupported or ambiguous responses at the syntax boundary fail. Fresh quality and deterministic backend scores are reported separately.",
+  "negative_policy": "Report all outcomes, restrict independent claims if inconclusive or regressed, and do not tune against this set or replace a final candidate after unblinding."
+}

@@ -1,0 +1,790 @@
+[
+  {
+    "id": "agg_007",
+    "asserted": true,
+    "raw_sha256": "e1199ef3079054c75763f223e295b19217ccbe90537dcefa6b404cd2f946f0eb",
+    "prompt_sha256": "ef6c6041d200dda99b86eccf441f7cf4f59589b5b3e3e306e89473e4aff932f4",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "agg_010",
+    "asserted": true,
+    "raw_sha256": "337fbcd42e5c5caa2a7a7c0a1b9c1aec53981f607266c5c08e24906d7afcef50",
+    "prompt_sha256": "1a48542e66b79b31be51de783a4269da29c44c7d6877a321e2fc1a9774e43156",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "agg_013",
+    "asserted": true,
+    "raw_sha256": "c931239abe9c9b1155a56ea80f2cbe7e60deec80021a8387f04c9ea1c78f3f01",
+    "prompt_sha256": "b2abed0deb19836e63b46173e9f3881a15659cf97626d5a23bc14e579b719a38",
+    "family": "missing_rank",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Plan lacks ranking or arg-extremum",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "agg_014",
+    "asserted": true,
+    "raw_sha256": "e4b75b6a23ef4ba1eaca9becb760892bf455b77a3f264d903db892bffa817cf0",
+    "prompt_sha256": "6c73a543fb95f5e6632a88040eca524a5a3e0e572f79f96dcc34b3cdd4419829",
+    "family": "missing_rank",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Plan lacks ranking or arg-extremum",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "agg_016",
+    "asserted": true,
+    "raw_sha256": "af987e5405695d1bc8bd1691a4e76e040c4e6b58b89c4e09b5158dd015357029",
+    "prompt_sha256": "426ed2169ae39984d5780d70a0a617a397f820ecfb18a1cfd655de3a3287c48e",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "agg_018",
+    "asserted": true,
+    "raw_sha256": "6517ff4455321824cb7a404f2917ed2a733013c52d79be276f0fc7913e2abe31",
+    "prompt_sha256": "bda428bc571230d00487f9bc1b9d544d256fda4226cee9ac23f063e613f15306",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "agg_032",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "e995653d0b024d69302ae858f6ddb2e09b7f0769ff44d1e14dac407b45ebc944",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "agg_033",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "f90e178f9c60fc9eb63edb5b2e8a5f837321c7d3402b8cead2af5536c183deba",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "agg_034",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "12d20f7e3acf5c4b777f50189a51e5eabb0d2bdd56b99fe3d0b65785c156dc92",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "agg_035",
+    "asserted": true,
+    "raw_sha256": "db943e9394c0ade6eb8d94f16697015590ad9f9fad486c95f076cd377839afb8",
+    "prompt_sha256": "0412282651ec042ab8564b322b76ae034fec30669f71842ecff7c7d5a221f103",
+    "family": "date_equality",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Equality to year-month string cannot represent date interval",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "agg_037",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "c47afaa85b90a672f4e92c9c365502cd82dc14bb37bc9c2753ec548e794b9ba9",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "prod_ext_001",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "af93118c64e0cbf8cd32fe0c20c5ca40a0f29f002f31a7f4bc9bd414919a1f55",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "prod_ext_003",
+    "asserted": true,
+    "raw_sha256": "f902c986d021b2be428ef90363fb8d56469d96900789c655c42562d716603814",
+    "prompt_sha256": "66919bc10deab13e17d5f1d228f2f2cf1f51f06b6b7191cc8c7c27cf1050e9b8",
+    "family": "missing_rank",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Plan lacks ranking or arg-extremum",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "prod_top_001",
+    "asserted": true,
+    "raw_sha256": "eaa6219cbc864dede27bfc2b94d3059c4c50a3c2351d8d252bdcd89ac3424e7d",
+    "prompt_sha256": "624955270dafaa0c404b8e5473d036ec4350627750d098ef8935f9060e97cdc9",
+    "family": "missing_rank",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Plan lacks ranking or arg-extremum",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "prod_top_002",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "64dc5ac6fbeadc79533a32ee5a1f83156261bd93dd04d2db052e80a04ad5e094",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "prod_top_003",
+    "asserted": true,
+    "raw_sha256": "d40c6774d21587497b786d6337338e0c5cf8626042d6e7e0f6b67154328a6397",
+    "prompt_sha256": "48d85fa51cace3d6bac6ba57c71cad840f1689a265f94680257b9c242e47ce31",
+    "family": "missing_rank",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Plan lacks ranking or arg-extremum",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "items_002",
+    "asserted": true,
+    "raw_sha256": "ca2e355729d374779c4b70a6c197a0adb56b4f55360946d4f3062c8e4f0a3fc6",
+    "prompt_sha256": "f8273f7af5b6aa2102329cb9b50bd30375e9db85f4fd9d98ece888f1fbbc9306",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Aggregate alias used as input row filter and missing outer group count",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Verify both HAVING and outer cardinality; fail closed for unsupported scope"
+  },
+  {
+    "id": "items_003",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "db653ec9f44a7b4bba61f29a19583fe2a1bc9bc00e827a788e283e12c8512aae",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "geo_003",
+    "asserted": true,
+    "raw_sha256": "6492fa8a440a354e8a05fcc307b08ca69298fae691e87bf5d3b2d8673195c856",
+    "prompt_sha256": "9a39730a4aa5a2880f51b64f6c57b99baaa0b608eab00189b8f20bc89e1a8624",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Bare COUNT operand uniquely on already selected adjacent relation",
+    "oracle": "check_retail_denotations.py",
+    "owner": "relational provider",
+    "next_observation": "Physical root first, left joins, NULLs, alias roles, metadata drift and cross-provider evaluation"
+  },
+  {
+    "id": "cust_323_city",
+    "asserted": true,
+    "raw_sha256": "5229c932702c8be61b194d0e0ed3f27cb9898aa8712ecf132a21f539ec0a81e3",
+    "prompt_sha256": "0809f801bb9898b777ec0ad4a5f4d21e917961e5559623dc7e6bd45cf0e12fb7",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "cust_722_city",
+    "asserted": true,
+    "raw_sha256": "1df29f1b196a2254a2995e6d3d597c3a8088c78f2bb22eddc9a7e460fe669a99",
+    "prompt_sha256": "3190649a8450166edeb62423f3a43e4c7aeb08cfb2f1f2090c828d06d52fa7cc",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "cust_722_orders",
+    "asserted": true,
+    "raw_sha256": "837eefc6767fdbe3244469e86d88217f41ee4559159346eaaf48afa520c5c448",
+    "prompt_sha256": "369227853b04f5458cd8e048078e055a3667fd1f80a96976e7c75ad9f6185b5f",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "cust_top_001",
+    "asserted": true,
+    "raw_sha256": "819b1a642b22844b79e5dbe811333de4ed3a24abe5613e6da80b7f0eb840ad1c",
+    "prompt_sha256": "63d2c3593d16c4ee45a4788ef9ed83efa82ede8b0be0da624a8b032ad1a98660",
+    "family": "missing_rank",
+    "boundary": "question interpretation",
+    "unreached": [],
+    "hypothesis": "Plan lacks ranking or arg-extremum",
+    "oracle": "retail-adjudication.json",
+    "owner": "planner",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "cust_top_002",
+    "asserted": true,
+    "raw_sha256": "c1744de3801f3c8efe9d471b891bc7119e34814ffca34f1a521dd4cc6bb2819e",
+    "prompt_sha256": "63f25a16366f1fdf8e52d3d4990bb79de57d43736529781aee4086fc45015193",
+    "family": "duplicate_documents",
+    "boundary": "SAFE extraction",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Two identical complete documents correctly refused",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded new generation requesting a single object"
+  },
+  {
+    "id": "cust_top_004",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "c97e8ff8d24b937e4980636169c6dbcc39486efc824ec21b6cb32e2a1bae8c91",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "prod_17_cat",
+    "asserted": true,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "b597f894a14916c3de22c09e46581a8a8a3ba63d45bd9544ecfffc5bc045daec",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "prod_112_sold_qty",
+    "asserted": true,
+    "raw_sha256": "e11bb7c5cfbba8e94df635d46dccd8f7cfbe484c8d0afbae7e5f56f83aba26b4",
+    "prompt_sha256": "73da5d95ab24651cff81b887e05d5a7aff49f797143462d49bfa8c62750787dd",
+    "family": "disputed_gold",
+    "boundary": "grading",
+    "unreached": [],
+    "hypothesis": "SQL result disagrees with v1 gold",
+    "oracle": "retail-adjudication.json",
+    "owner": "evaluator",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "prod_112_sold_rev",
+    "asserted": true,
+    "raw_sha256": "a606be806e0830b11866a18eff77439a05fc135115fcdfa10265b76652026cf9",
+    "prompt_sha256": "bc7ab23ee120f19761683766bb73ca8926cc83b824d55998667358c503752991",
+    "family": "disputed_gold",
+    "boundary": "grading",
+    "unreached": [],
+    "hypothesis": "SQL result disagrees with v1 gold",
+    "oracle": "retail-adjudication.json",
+    "owner": "evaluator",
+    "next_observation": "Compare complete native result, preview and scalar/group SQL"
+  },
+  {
+    "id": "qa_002",
+    "asserted": false,
+    "raw_sha256": "6d7f3a7c3c820226533055cf7482630385e40509b243def782bf4dbdc73edb92",
+    "prompt_sha256": "12164dc78771277a93407955a5728476e678400173bf473a883a52c5ac98b902",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_003",
+    "asserted": false,
+    "raw_sha256": "e2cab52bdd5df44e9f68fcbe753874e2dd1b1ad018a34ef08cbf83be3245d9c0",
+    "prompt_sha256": "daac175eadbdc24750d14bd7372deea49fa968303b9709ebb5df32b263bf5586",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_004",
+    "asserted": false,
+    "raw_sha256": "22538af1aa84e75fef56767c25c81540b34ef091b7ef559d09ccc33a2e355b47",
+    "prompt_sha256": "4676a4b3eadd2468ab0d3b3f666b4b443401351563589cd42640f9b69ba1b9a7",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_006",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "bd40dafd10685ddcfb9ff996fd1c2253a61e98ebb6711c9d21f3fdaf8a3c0b74",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_007",
+    "asserted": false,
+    "raw_sha256": "1fa4b848883f3b436a6a0b5bc914dd103cb19e9c3946e6e90f758bdcd208f503",
+    "prompt_sha256": "3b24957982bf2a7a0894ff378b0957f375c6bc2854ddbd64f4b5a57dfa39a7b4",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_008",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "fd61e0b9824831a8fa512fa90328ebf5825d7f4c82310cc80059dc34aa384072",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_009",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "2df3700d4defa578cbdb944ef7d29f38f09f28a83fd1e10e5b51e0087ee989ec",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_010",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "70f617e7e6c8ab3fcb2cf5204a7fda69d94393b7cadffae21a51f5da4e71d167",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_011",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "cfe1e27b82a3df0bda6e6ac5028597b5d3d4e45583bb33cba30ce80daa1ee196",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_012",
+    "asserted": false,
+    "raw_sha256": "1b970f998335cbd42daa14aa96383fc4dc44bb9bda1ca468ffe9c98140b927cf",
+    "prompt_sha256": "755bf350f6e7838a689616e36770368d7f4177dfed171ad08e398c9adbde01f4",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_013",
+    "asserted": false,
+    "raw_sha256": "f656c29a9b723552cadd92752d8a2d224fc90eb90f9aada607ab54c79a1351d0",
+    "prompt_sha256": "2f0d68d418d840bca422261acec5ef04d6273907fad77efb536ce9f93d6d0da0",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_014",
+    "asserted": false,
+    "raw_sha256": "1a96db7ef0113838487e1b5b2056f8f848e3e40314399d10c36f9cbb33dcb14d",
+    "prompt_sha256": "b182a712b90f83af1327eb45161357b60053f523f9bf86ae0ea89138fef26485",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_015",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "01259cbd52951fe04312636193382c41e91c9ce683bc0c54aee2a372477ee519",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_016",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "7d4125d6a49f20d9d138d1106920b5fc7a811223abaa3a63b2dfaec8eeefb90c",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  },
+  {
+    "id": "qa_018",
+    "asserted": false,
+    "raw_sha256": "f8dd7bc7afa3e672d9e4b75b158274759004381d3f312fca7a3cb202f496b8d2",
+    "prompt_sha256": "de82f4552f7f2c47606640e4329d821935a057bdb541b2d1fd9cfdf0bfd44130",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_022",
+    "asserted": false,
+    "raw_sha256": "202dfdd2a5f4ff0e5ab8544a5c750cf528f74ca4aea99890d296154106cce744",
+    "prompt_sha256": "f52fa503f9f2a7d349879168a2f2ca42a290747b5900dd57359b349513e04803",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_023",
+    "asserted": false,
+    "raw_sha256": "c7336fe76ed45fdd081692d6d62d4d7071509a600895c1c6e01c24a63659fc6e",
+    "prompt_sha256": "63a5392e2ad5840c33c0080793f65ea2db1f31b8ab8af15e9817051c960ad3a0",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_024",
+    "asserted": false,
+    "raw_sha256": "d42462c0bd32c6b4ddd1fb6e9024474d31f867b75251265dc9512e480ab84d40",
+    "prompt_sha256": "8fcf60f0c00e11bb5aaf65ba0b7a7594536a773256fbb4895b51fbec9cb91c11",
+    "family": "column",
+    "boundary": "provider field binding",
+    "unreached": [
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Missing physical column, expression or aggregate alias",
+    "oracle": "Frozen question and independently derived SQL required",
+    "owner": "relational provider",
+    "next_observation": "Check explicit join, physical root and aggregate scope"
+  },
+  {
+    "id": "qa_025",
+    "asserted": false,
+    "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_sha256": "662edeaf2994648a9f62d7008915edadef6e1f0e0adcc8d9dda4ac0ac237eea0",
+    "family": "empty_length",
+    "boundary": "response acquisition",
+    "unreached": [
+      "plan validation",
+      "fetch",
+      "synthesis",
+      "grading"
+    ],
+    "hypothesis": "Length termination consumed output budget in reasoning",
+    "oracle": "SAFE-04 rejection on these bytes; separate retail answer required",
+    "owner": "planner acquisition",
+    "next_observation": "One bounded recovery with response-format/short planning feedback through proxy"
+  }
+]

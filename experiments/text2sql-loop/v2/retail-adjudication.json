@@ -1,0 +1,263 @@
+{
+  "protocol": "retail-adjudication-A1",
+  "source": "frozen demo CSV + independent SQLite SELECT",
+  "eligibility": "All nine 71cf9afa checked mismatches. The original 175-assertion denominator stays fixed.",
+  "scope": "Two unambiguous mismatched gold literals replaced only in a separate scored view. The open minimum tie RFC receives no automatic correction.",
+  "comparator": "For two corrected literals retain legacy regex digit-boundary semantics. All other statuses and case IDs are reused; errors remain failures.",
+  "input_case_sha256": "b7db76b26d507eaf05a774c2d43494a063d6a5991374e1319814e233f6b459fa",
+  "revision": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+  "revised_regex": {
+    "prod_112_sold_qty": "(?<!\\d)17(?!\\d)",
+    "prod_112_sold_rev": "(?<!\\d)5757\\.73(?!\\d)"
+  },
+  "cases": [
+    {
+      "id": "agg_013",
+      "reference_sql": "SELECT order_id FROM orders WHERE order_total=(SELECT MAX(order_total) FROM orders)",
+      "reference_values": [
+        135
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 1000,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 1000,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "The generated plan fetches every ID/total pair. It expresses no rank. All 1000 rows reach the native provider result; its first-ten-row synthesis preview omits the winning ID."
+    },
+    {
+      "id": "agg_014",
+      "reference_sql": "SELECT order_id FROM orders WHERE order_total=(SELECT MIN(order_total) FROM orders) ORDER BY order_id",
+      "reference_values": [
+        117,
+        815
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": true,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "The plan requests an ID and a scalar minimum. Aggregation returns the minimum value alone, and no winning row is identified. SQLite finds two minimum-price orders. The singular question supplies no tie break; the frozen regex admits only one legitimate ID."
+    },
+    {
+      "id": "agg_035",
+      "reference_sql": "SELECT COUNT(*) FROM orders WHERE order_date>='2022-03-01' AND order_date<'2022-04-01'",
+      "reference_values": [
+        28
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": true
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "The plan compares the complete date to a month label by equality. Pandas exact equality fails to express the half-open month interval. SQLite's default soft-text substring comparison happens to count this month on the frozen data."
+    },
+    {
+      "id": "prod_ext_003",
+      "reference_sql": "SELECT product_id FROM products WHERE price=(SELECT MIN(price) FROM products)",
+      "reference_values": [
+        115
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": true,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "The scalar minimum and product ID are distinct requested data. The aggregate omits the ID. The initial plan provides no argmin operation; a reliable answer requires the associated row."
+    },
+    {
+      "id": "prod_top_001",
+      "reference_sql": "WITH t AS (SELECT product_id, SUM(line_total) AS n FROM order_items GROUP BY product_id) SELECT product_id FROM t WHERE n=(SELECT MAX(n) FROM t)",
+      "reference_values": [
+        155
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 1,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 1,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "Grouped sums are limited to one group without a descending order on total revenue. A limit on unordered groups does not select the leader."
+    },
+    {
+      "id": "prod_top_003",
+      "reference_sql": "SELECT MAX(n) FROM (SELECT SUM(quantity) AS n FROM order_items GROUP BY product_id)",
+      "reference_values": [
+        64
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 333,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 333,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "The provider returns all group totals. The synthesis context exposes ten of 333 groups and misses the winning total. The generated plan provides no ranked selection or outer maximum."
+    },
+    {
+      "id": "cust_top_001",
+      "reference_sql": "WITH t AS (SELECT customer_id, SUM(order_total) AS n FROM orders GROUP BY customer_id) SELECT customer_id FROM t WHERE n=(SELECT MAX(n) FROM t)",
+      "reference_values": [
+        656
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 1,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        },
+        "sqlite": {
+          "rows": 1,
+          "aggregate_outputs": 0,
+          "requested_value_present_or_derivable_from_full_result": false,
+          "required_inputs_present_in_first_ten_or_aggregate": false
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": false,
+      "interpretation": "The plan limits the unranked group aggregate to one customer. Joining customer metadata does not establish descending spend order."
+    },
+    {
+      "id": "prod_112_sold_qty",
+      "reference_sql": "SELECT SUM(quantity) FROM order_items WHERE product_id=112",
+      "reference_values": [
+        17
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": true
+        },
+        "sqlite": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": true
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": true,
+      "interpretation": "The saved plan, independently executed aggregate and final answer agree with the requested metric on the frozen data. The legacy expected literal disagrees."
+    },
+    {
+      "id": "prod_112_sold_rev",
+      "reference_sql": "SELECT ROUND(SUM(line_total),2) FROM order_items WHERE product_id=112",
+      "reference_values": [
+        5757.73
+      ],
+      "backends": {
+        "pandas": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": true
+        },
+        "sqlite": {
+          "rows": 0,
+          "aggregate_outputs": 1,
+          "requested_value_present_or_derivable_from_full_result": true,
+          "required_inputs_present_in_first_ten_or_aggregate": true
+        }
+      },
+      "archived_pandas_context_matched": true,
+      "synthesis_empty": false,
+      "synthesis_matches_independent_numeric_answer": true,
+      "interpretation": "The saved plan, independently executed aggregate and final answer agree with the requested two-decimal revenue on the frozen data. The legacy expected literal disagrees."
+    }
+  ],
+  "recorded_arm_scores": {
+    "baseline": {
+      "v1_passes": 140,
+      "A1_passes": 142,
+      "denominator_asserted": 175,
+      "included_total": 200,
+      "changed_by_A1": [
+        "prod_112_sold_qty",
+        "prod_112_sold_rev"
+      ]
+    },
+    "final": {
+      "v1_passes": 147,
+      "A1_passes": 149,
+      "denominator_asserted": 175,
+      "included_total": 200,
+      "changed_by_A1": [
+        "prod_112_sold_qty",
+        "prod_112_sold_rev"
+      ]
+    }
+  }
+}

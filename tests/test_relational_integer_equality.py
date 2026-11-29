@@ -58,3 +58,15 @@ def test_float_storage_does_not_round_a_large_integer_predicate(dtype, boundary)
         "filters": {"field": "key", "op": "=", "value": str(boundary + 1)},
     })
     assert result.rows == []
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_text_storage_preserves_string_lookup_despite_integer_descriptor(strict):
+    entity = EntityDescriptor(name="records", columns=[ColumnDescriptor(name="key", type="int")])
+    frame = pd.DataFrame({"key": ["12", "112", "unknown"]})
+    provider = PandasRelationalDataProvider("db", [entity], [], {"records": frame})
+    result = provider.fetch("lookup", {
+        "op": "query", "root_entity": "records", "case_sensitivity": strict,
+        "filters": {"field": "key", "op": "=", "value": "12"},
+    })
+    assert [row.data["key"] for row in result.rows] == ["12"]

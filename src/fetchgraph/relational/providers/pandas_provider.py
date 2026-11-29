@@ -281,7 +281,10 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             if isinstance(series, pd.DataFrame):
                 series = series.squeeze()
             series = cast(pd.Series, series)
-            mask = self._apply_comparison(series, clause.op, clause.value, case_sensitive=case_sensitive)
+            value = clause.value
+            if pdt.is_integer_dtype(series.dtype) or pdt.is_float_dtype(series.dtype):
+                value = self._comparison_literal(root_entity, clause)
+            mask = self._apply_comparison(series, clause.op, value, case_sensitive=case_sensitive)
             mask = cast(pd.Series, mask).fillna(False).astype(bool)
             return df.loc[mask]
         if isinstance(clause, LogicalFilter):

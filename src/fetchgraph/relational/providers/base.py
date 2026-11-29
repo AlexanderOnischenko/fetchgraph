@@ -10,8 +10,7 @@ from ...core.models import ProviderInfo
 from ...core.protocols import ContextProvider, SupportsDescribe
 from ..models import (
     EntityDescriptor,
-    FilterClause,
-    LogicalFilter,
+    ComparisonFilter,
     QueryResult,
     RelationalQuery,
     RelationDescriptor,
@@ -54,32 +53,26 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
         s = re.sub(r"\s+", " ", s)
         return s
 
-    def _bind_root_integer_equality(self, root: str, clause: FilterClause) -> None:
-        """Bind scalar literals only when the query already identifies a root column."""
-        if isinstance(clause, LogicalFilter):
-            for child in clause.clauses:
-                self._bind_root_integer_equality(root, child)
-            return
-        if clause.op != "=" or not isinstance(clause.value, str):
-            return
+    def _comparison_literal(self, root: str, clause: ComparisonFilter) -> Any:
+        """Bind an exact signed integer only for equality on a declared root integer field."""
+        text = clause.value
+        if clause.op != "=" or not isinstance(text, str):
+            return text
         entity, field = clause.entity, clause.field
         if entity is None and "." in field:
             entity, field = field.split(".", 1)
         if entity is not None and entity != root:
-            return
+            return text
+        if len(text) > 20 or not re.fullmatch(r"0|-?[1-9][0-9]*", text):
+            return text
         descriptor = next((table for table in self.entities if table.name == root), None)
         if descriptor is None or not any(
             col.name == field and col.type.lower() in {"int", "integer", "bigint", "smallint"}
             for col in descriptor.columns
         ):
-            return
-        text = clause.value
-        if len(text) > 20 or not re.fullmatch(r"0|-?[1-9][0-9]*", text):
-            return
+            return text
         value = int(text)
-        if not -(2 ** 63) <= value < 2 ** 63:
-            return
-        clause.value = value
+        return value if -(2**63) <= value < 2**63 else text
 
     # --- ContextProvider API ---
     def fetch(self, feature_name: str, selectors: Optional[SelectorsDict] = None, **kwargs) -> Any:
@@ -110,8 +103,6 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return self._handle_semantic_only(req)
         if op == "query":
             req = RelationalQuery.model_validate(selectors)
-            if req.filters is not None:
-                self._bind_root_integer_equality(req.root_entity, req.filters)
             return self._handle_query(req)
         raise ValueError(f"Unsupported op: {op}")
 

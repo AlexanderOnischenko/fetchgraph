@@ -10,8 +10,7 @@ keywords = ["agents", "context", "langgraph", "planning", "llm"]
 dependencies = [
   "pydantic>=2.6",
   "pandas>=2.0",
-  # Use the verified upstream wheel for integration testing.
-  "llm-output-repair @ https://github.com/AlexanderOnischenko/llm-output-repair/releases/download/v0.2.2/llm_output_repair-0.2.2-py3-none-any.whl#sha256=2dbb4fdd150656a3e0bcc614b51ced519393f1e3139fb8f7a35b440358b5feef",
+  "structured-output-repair==0.4.0",
 ]
 
 [tool.setuptools.package-data]

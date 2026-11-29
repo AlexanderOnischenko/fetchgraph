@@ -24,6 +24,17 @@ def test_plan_parser_repairs_missing_comma():
     assert plan.required_context == ["shop"]
     assert plan.context_plan[0].provider == "shop"
 
+def test_plan_accepts_only_a_verbatim_labeled_copy():
+    body = json.dumps({"required_context": ["shop"]})
+    opening = body + "\nFormatted JSON:\n```json\n"
+    plan = PlanParser().parse(raw(opening + body + "\n```"))
+    assert plan.required_context == ["shop"]
+
+    changed = json.dumps({"required_context": ["warehouse"]})
+    with pytest.raises(OutputParserException):
+        PlanParser().parse(raw(opening + changed + "\n```"))
+
+
 def test_domain_validation_still_applies():
     with pytest.raises(OutputParserException, match="должен быть списком"):
         PlanParser().parse(raw('{"required_context": 5}'))

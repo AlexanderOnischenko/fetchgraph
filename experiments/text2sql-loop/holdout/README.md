@@ -1,0 +1,7 @@
+# Denotation holdout v1
+
+An independently initialized assessor wrote nine synthetic logistics intents, structured selectors, fixture data and executable SQLite references before product interventions. The original retail benchmark, historical traces and live inference play no part in these expected answers. The operator and Fixer receive only the registration commit until the final assessment. The assessor is an automated reviewer and has read provider interfaces and existing public tests.
+
+From each evaluated checkout, set PYTHONPATH to its absolute src and invoke the frozen oracle.py with the same Python environment. Use PYTHONNOUSERSITE=1. The runner passes serialized plans through native PlanParser, PlanNormalizer and provider.fetch on SQL and Pandas. The reference selects use a separate direct SQLite execution on the synthetic read-only database. This measures denotation from a fixed structured plan. It does not test the model's ability to generate those plans from the supplied intents.
+
+There are 18 provider-case pairs, all mandatory. Each positive requires exact projected columns and row multiplicity. Order is immaterial for these unordered queries. Each negative requires a recognized domain or SQLite error identifying the offending field or ambiguity. Successful responses to a negative fail. Report every pair and shared both-provider pass count. Product regressions are any previously passing pair that fails, even when the total rises. Evaluate once at final assessment. Keep the frozen evaluator intact.

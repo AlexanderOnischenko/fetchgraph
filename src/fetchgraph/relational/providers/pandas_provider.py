@@ -242,7 +242,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 return s.str.contains(pattern, case=False, regex=False)
 
         if op == "=":
-            if isinstance(value, int) and abs(value) >= 2 ** 53 and pdt.is_float_dtype(series):
+            if isinstance(value, int) and pdt.is_float_dtype(series):
                 return series.astype(object) == value
             return series == value
         if op == "!=":

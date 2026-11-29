@@ -38,19 +38,23 @@ def test_integer_equality(provider, field, value, expected):
     assert [row.data["code"] for row in result.rows] == expected
 
 
-@pytest.mark.parametrize("invalid", ["01", "12x", "9223372036854775808", "1.1"])
-def test_invalid_integer_predicate_is_rejected(provider, invalid):
-    with pytest.raises(ValueError, match="integer|Integer"):
-        provider.fetch("lookup", {"op": "query", "root_entity": "records",
-                                  "filters": {"field": "key", "op": "=", "value": invalid}})
+@pytest.mark.parametrize("spelling", ["012", "+12", "12.0", "12e0", " 12 "])
+def test_other_spellings_preserve_backend_strict_comparison(provider, spelling):
+    result = provider.fetch("lookup", {
+        "op": "query", "root_entity": "records", "case_sensitivity": True,
+        "select": [{"expr": "code"}], "filters": {"field": "key", "op": "=", "value": spelling},
+    })
+    expected = ["012"] if isinstance(provider, SqlRelationalDataProvider) else []
+    assert [row.data["code"] for row in result.rows] == expected
 
 
-def test_float_storage_does_not_round_a_large_integer_predicate():
-    frame = pd.DataFrame({"key": [float(2**53), None]})
+@pytest.mark.parametrize(("dtype", "boundary"), [("float64", 2**53), ("Float32", 2**24), ("float16", 2**11)])
+def test_float_storage_does_not_round_a_large_integer_predicate(dtype, boundary):
+    frame = pd.DataFrame({"key": pd.array([float(boundary), None], dtype=dtype)})
     entity = EntityDescriptor(name="records", columns=[ColumnDescriptor(name="key", type="int")])
     provider = PandasRelationalDataProvider("db", [entity], [], {"records": frame})
     result = provider.fetch("lookup", {
         "op": "query", "root_entity": "records",
-        "filters": {"field": "key", "op": "=", "value": str(2**53 + 1)},
+        "filters": {"field": "key", "op": "=", "value": str(boundary + 1)},
     })
     assert result.rows == []

@@ -75,10 +75,10 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return
         text = clause.value
         if len(text) > 20 or not re.fullmatch(r"0|-?[1-9][0-9]*", text):
-            raise ValueError(f"Expected a canonical integer for {root}.{field}")
+            return
         value = int(text)
         if not -(2 ** 63) <= value < 2 ** 63:
-            raise ValueError(f"Integer outside signed 64-bit range for {root}.{field}")
+            return
         clause.value = value
 
     # --- ContextProvider API ---

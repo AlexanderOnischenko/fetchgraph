@@ -1,0 +1,7 @@
+# Protocol v1 operator ledger
+
+The original cohort contains 200 unique retail questions and 175 frozen assertions. The denominator stays at 175 through errors and timeouts. Archive 78f55016 scored 140/175, with 25 final JSON rejections, 13 column errors, 16 answer mismatches and 6 unchecked completions. No skips. The independent assessor sealed a separate relational denotation holdout at d4008bf before any product edit.
+
+The native executor uses demo_qa.batch, AgentRunner and the existing grader. The operator records actual endpoint responses locally under restrictive permissions. Offline replay keys on sender and exact prompt digest. A changed synthesis prompt has no baseline response and requires live evaluation. Each arm starts with an empty output directory. The local proxy has its normal cache enabled. Fresh CLI executions can reuse upstream responses.
+
+Promotion requires zero previously checked-green regressions, a verified active-path fix, same-family, preservation and negative controls, independent denotation checks and a full native run. First prediction from development evidence: exact equality between a declared integer and its canonical decimal spelling will recover empty-context lookups. Risks include partial numeric matches in the SQL soft-text path, nullable columns and lexical identifiers. No changes to golds, prompts, relation search or parsing are part of this hypothesis.

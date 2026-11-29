@@ -1,0 +1,37 @@
+{
+  "product": "0c1484605181a2ab424e667c78d86f8ec91c7bc7",
+  "suite_passed": 773,
+  "suite_skipped": 3,
+  "same_raw_planner_bytes": {
+    "pandas": {
+      "run": "4610283f",
+      "compared": 200,
+      "historical_checked_ok": 155,
+      "changed_ids": [],
+      "attempted_synthesis": 172,
+      "missing_exact_synthesis": 0,
+      "receipts_sha256": "3db0fac0a3a5382be64720fe64c2479308dc8cd663f8a2bd7bc2bcc6a8bd44e9"
+    },
+    "sqlite": {
+      "run": "f6f4b0cb",
+      "compared": 200,
+      "historical_checked_ok": 147,
+      "changed_ids": [],
+      "attempted_synthesis": 172,
+      "missing_exact_synthesis": 17,
+      "receipts_sha256": "8250daa71b0773a4e388c16bd93859c29e5ea5936971ed43e1bd1f53cbae00d2"
+    }
+  },
+  "fresh_ranked_plan_transfer": {
+    "agg_013": {
+      "graded_both_backends_on_both_datasets": true,
+      "plan_sha256": "2cf586788769a56e83dac2ba7e444549a151b9d3c406eef51b8761c5d1b919a1",
+      "exact_synthesis_available": true
+    },
+    "prod_top_001": {
+      "graded_both_backends_on_both_datasets": true,
+      "plan_sha256": "81215babb51cc9589be67f82bd7c43eac6c89fabf45616d1281983c81e5d2e84",
+      "exact_synthesis_available": false
+    }
+  }
+}

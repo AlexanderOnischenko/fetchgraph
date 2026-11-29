@@ -1,0 +1,99 @@
+{
+  "mode": "Open retrospective structured-plan transfer to frozen retail data. Re-enter the native plan normalizer in each arm.",
+  "observations_in_archive": 841,
+  "unique_case_and_plan_pairs": 126,
+  "questions": [
+    "agg_013",
+    "agg_014",
+    "cust_top_001",
+    "prod_ext_003",
+    "prod_top_001",
+    "prod_top_003"
+  ],
+  "explicitly_ranked_plan_pairs": 6,
+  "changed_intents": [
+    "agg_013",
+    "prod_top_001",
+    "prod_top_003"
+  ],
+  "changed_intent_and_plan_sha256": [
+    {
+      "id": "agg_013",
+      "plan_sha256": "a48bf91eb1ae7cfd02a1a4d283a9b070873e3a0d719d182ef505c8be50f4207c"
+    },
+    {
+      "id": "prod_top_001",
+      "plan_sha256": "a237932ebe828193612db9c1e0382ec2a875b0e64a5cd01b21566d1d34f4258e"
+    },
+    {
+      "id": "prod_top_003",
+      "plan_sha256": "481057fa94ab781290b2e046b7ae08f2c13182641a2ec4fe5600f0cf6fcece12"
+    },
+    {
+      "id": "prod_top_003",
+      "plan_sha256": "7fa0f7902664b4a11e91874299ed656f181431c7d7be85b5753e02e047da81b4"
+    },
+    {
+      "id": "prod_top_003",
+      "plan_sha256": "9075a401cf461fa80bc48d3a40f4accf8f4ef73a5624d231f866914bd478a9f2"
+    },
+    {
+      "id": "prod_top_003",
+      "plan_sha256": "fd4c09b486b05caed0b2d8ae3b88ab878776609f663eac099750312e6b945895"
+    }
+  ],
+  "reference": "v2/adjudicate_retail.py",
+  "entry": "ac8684e43a490dc25657f48794e0c16eba4900ca",
+  "candidate": "0c1484605181a2ab424e667c78d86f8ec91c7bc7",
+  "providers": {
+    "pandas": {
+      "unchanged_native_fetch_or_error": 120,
+      "changes": [
+        {
+          "from": "wrong_first",
+          "to": "reference_first",
+          "n": 6
+        }
+      ],
+      "six_changed_plans_on_alternate_sales_distribution": [
+        {
+          "from": "wrong_first",
+          "to": "reference_first",
+          "n": 5
+        },
+        {
+          "from": "reference_first",
+          "to": "reference_first",
+          "n": 1
+        }
+      ]
+    },
+    "sqlite": {
+      "unchanged_native_fetch_or_error": 120,
+      "changes": [
+        {
+          "from": "wrong_first",
+          "to": "reference_first",
+          "n": 6
+        }
+      ],
+      "six_changed_plans_on_alternate_sales_distribution": [
+        {
+          "from": "wrong_first",
+          "to": "reference_first",
+          "n": 5
+        },
+        {
+          "from": "reference_first",
+          "to": "reference_first",
+          "n": 1
+        }
+      ]
+    }
+  },
+  "exact_synthesis_hits": {
+    "control": 0,
+    "ranked": 0
+  },
+  "note": "The retrospective direct-fetch probe skipped normalization and rejected four singleton boolean ordering keys. The application normalizer preserves their directions. One prior execution result per archived plan does not measure fresh generation."
+}

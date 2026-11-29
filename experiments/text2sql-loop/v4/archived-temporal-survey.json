@@ -1,0 +1,63 @@
+{
+  "mode": "Open historical plan inventory. Transfer fixed plans to the current frozen data to assess executor semantics.",
+  "matching": "All included records have the identical question text, case file hash and schema hash. The native data fingerprint includes modification times and differs in these archives. Current original-checkout CSV bytes match the frozen worktree.",
+  "case_index_sha256": "4da615e5dbcb5508e9ac03cf5407cf65678c2d9567538ad685ea44868369b6a0",
+  "runs": 143,
+  "by_question": {
+    "qa_009": {
+      "saved_plans_with_matched_question": 102,
+      "unique_plan_hashes": 11,
+      "explicit_strftime_year_month_in_group": 1,
+      "explicit_trunc_month_in_group": 6
+    },
+    "qa_010": {
+      "saved_plans_with_matched_question": 102,
+      "unique_plan_hashes": 12,
+      "explicit_strftime_year_month_in_group": 0,
+      "explicit_trunc_month_in_group": 8
+    },
+    "agg_033": {
+      "saved_plans_with_matched_question": 134,
+      "unique_plan_hashes": 21,
+      "explicit_strftime_year_month_in_group": 1,
+      "explicit_trunc_month_in_group": 10
+    },
+    "agg_034": {
+      "saved_plans_with_matched_question": 133,
+      "unique_plan_hashes": 21,
+      "explicit_strftime_year_month_in_group": 1,
+      "explicit_trunc_month_in_group": 11
+    },
+    "agg_035": {
+      "saved_plans_with_matched_question": 142,
+      "unique_plan_hashes": 22,
+      "explicit_strftime_year_month_in_group": 0,
+      "explicit_trunc_month_in_group": 0
+    }
+  },
+  "registered_qa009_months": 29,
+  "saved_qa009_final_answers": 30,
+  "unique_saved_qa009_answers": 3,
+  "explicit_yyyy_mm_coverage_frequency": {
+    "3": 1,
+    "1": 29
+  },
+  "witnesses": {
+    "qa_009": {
+      "saved_run": "32d87007",
+      "plan_sha256": "be31c85c1672853bd34e1adc3b7a92f4311d6beecf8af522baaf0defa0ba312b"
+    },
+    "agg_034": {
+      "saved_run": "50e84991",
+      "plan_sha256": "52921d541b2af9ba95dc30dfd4ac3806f79cbafb6accffa8f1dfef0c8e42cf47"
+    },
+    "agg_033": {
+      "saved_run": "30735649",
+      "plan_sha256": "bb56099a9a063c38f2e5d3e53ec5e148ac4ff49fd53bc16fbd3697a644fc4e26"
+    }
+  },
+  "archived_field_probe_sha256": {
+    "ac8684e": "58088d4a29b732543f3e2a4ed19e66e91f63fa10b5c606a63f1014071a108dab",
+    "b3d36b8": "7af699cd1686afd7e20e76a8c0c879672a375fe556ce0dd6c307f3a1ec9671f9"
+  }
+}

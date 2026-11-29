@@ -10,6 +10,8 @@ from ...core.models import ProviderInfo
 from ...core.protocols import ContextProvider, SupportsDescribe
 from ..models import (
     EntityDescriptor,
+    FilterClause,
+    LogicalFilter,
     QueryResult,
     RelationalQuery,
     RelationDescriptor,
@@ -52,6 +54,33 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
         s = re.sub(r"\s+", " ", s)
         return s
 
+    def _bind_root_integer_equality(self, root: str, clause: FilterClause) -> None:
+        """Bind scalar literals only when the query already identifies a root column."""
+        if isinstance(clause, LogicalFilter):
+            for child in clause.clauses:
+                self._bind_root_integer_equality(root, child)
+            return
+        if clause.op != "=" or not isinstance(clause.value, str):
+            return
+        entity, field = clause.entity, clause.field
+        if entity is None and "." in field:
+            entity, field = field.split(".", 1)
+        if entity is not None and entity != root:
+            return
+        descriptor = next((table for table in self.entities if table.name == root), None)
+        if descriptor is None or not any(
+            col.name == field and col.type.lower() in {"int", "integer", "bigint", "smallint"}
+            for col in descriptor.columns
+        ):
+            return
+        text = clause.value
+        if len(text) > 20 or not re.fullmatch(r"0|-?[1-9][0-9]*", text):
+            raise ValueError(f"Expected a canonical integer for {root}.{field}")
+        value = int(text)
+        if not -(2 ** 63) <= value < 2 ** 63:
+            raise ValueError(f"Integer outside signed 64-bit range for {root}.{field}")
+        clause.value = value
+
     # --- ContextProvider API ---
     def fetch(self, feature_name: str, selectors: Optional[SelectorsDict] = None, **kwargs) -> Any:
         """Fetch relational data according to structured JSON selectors.
@@ -81,6 +110,8 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return self._handle_semantic_only(req)
         if op == "query":
             req = RelationalQuery.model_validate(selectors)
+            if req.filters is not None:
+                self._bind_root_integer_equality(req.root_entity, req.filters)
             return self._handle_query(req)
         raise ValueError(f"Unsupported op: {op}")
 

@@ -242,6 +242,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 return s.str.contains(pattern, case=False, regex=False)
 
         if op == "=":
+            if isinstance(value, int) and abs(value) >= 2 ** 53 and pdt.is_float_dtype(series):
+                return series.astype(object) == value
             return series == value
         if op == "!=":
             return series != value
@@ -280,7 +282,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 series = series.squeeze()
             series = cast(pd.Series, series)
             mask = self._apply_comparison(series, clause.op, clause.value, case_sensitive=case_sensitive)
-            mask = cast(pd.Series, mask).astype(bool)
+            mask = cast(pd.Series, mask).fillna(False).astype(bool)
             return df.loc[mask]
         if isinstance(clause, LogicalFilter):
             if clause.op == "and":

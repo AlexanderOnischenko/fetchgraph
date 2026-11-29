@@ -143,5 +143,48 @@
     "interventions": 24,
     "workstreams": 2,
     "no_gain_plateau": 3
-  }
+  },
+  "control_sha": "add2871a78d85eadd35da835a588bd847911adcd",
+  "best_product_sha": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+  "baseline_run_id": "db8caa1b",
+  "final_run_id": "71cf9afa",
+  "decision": "QUALITY_FRONTIER_VERIFIED",
+  "measurement_file": "measurements.json",
+  "holdout_file": "holdout-results.json",
+  "measurement_inputs": {
+    "check_retail_denotations.py": "3723a497849f5d2552c967c9bd3361f54817428b25019c50004cf05ce3ecc4c2",
+    "compare_runs.py": "09a914c58d46d7d6896b790799955389c1b0c85d12b990769e6eaa0c87fcb3f8",
+    "holdout/oracle.py": "3494747b772b10f65d968280cb5fdceaa527b83961ca1e8f786bce9d7713155a"
+  },
+  "command_template": "PYTHONPATH=src:. LOOP_MODE=record LOOP_TAPE=$OUT/responses.jsonl .venv/bin/python experiments/text2sql-loop/batch_evidence.py batch --data _demo_data/shop --schema _demo_data/shop/schema.yaml --cases examples/demo_qa/cases/retail_cases.json --out $OUT/results.jsonl --tag $TAG",
+  "source_provenance": {
+    "db8caa1b": "add2871a78d85eadd35da835a588bd847911adcd",
+    "2f8d7d7b": "444a6992fe955b68e37c1e542a58acfa9377442a",
+    "49c6e7bc": "add2871a78d85eadd35da835a588bd847911adcd",
+    "71cf9afa": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+    "8ddabcc1": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+    "15886607": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+    "23bb07f9": {
+      "base": "c8c81183f6745d541e3a733db7b04b2e5f20052e",
+      "uncommitted_patch_sha256": "dcba275116849c0bbcc33ae6a67dec57fb5cdf251715df672bb1dd3184319d2e"
+    }
+  },
+  "private_archive": "fetchgraph/_demo_data/shop/.runs/campaigns/text2sql-loop-20261129",
+  "dependencies_note": "Distribution metadata lists both checkout and editable Fetchgraph metadata. Imports resolved to the recorded source tree.",
+  "effort": {
+    "candidate_interventions": 4,
+    "complete_proxy_batches": 3,
+    "completed_successful_responses": 1086,
+    "tokens": null,
+    "monetary_cost": null,
+    "workers": "operator and independent gpt-6.2-astra high assessor"
+  },
+  "command_template_sha256": "5e9e2c84550d16be5d31f4f83d2d571b2f7b3f3f1247254cc4d3e8fb7bcf5ba3",
+  "command_environment": {
+    "PYTHONPATH": "src:.",
+    "LOOP_MODE": "record",
+    "LOOP_TAPE": "<private arm directory>/responses.jsonl",
+    "umask": "0077"
+  },
+  "command_environment_sha256": "5abeedc1deaf20e41a0c088bdda879922cc4139f13d5e8b4bb3aab33320799c0"
 }

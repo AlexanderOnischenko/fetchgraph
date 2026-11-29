@@ -1,0 +1,141 @@
+{
+  "protocol": "text2sql-loop v1",
+  "assessor": "independent gpt-6.2-astra high",
+  "evaluated_utc": "2026-11-29T13:01:06.513643+00:00",
+  "registration": "d4008bfd0d75462c6d04154d9829b6fd4f8ce609",
+  "scope": "Fixed synthetic plan to native SQL/Pandas denotations; 9 intents, 18 mandatory provider-case pairs. No model calls.",
+  "checkout": "Extract git archive <rev> src experiments/text2sql-loop/holdout into an empty temporary directory per revision.",
+  "command": "PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=\"$checkout/src\" \"$python\" \"$checkout/experiments/text2sql-loop/holdout/oracle.py\"",
+  "runs": {
+    "baseline": {
+      "sha": "add2871a78d85eadd35da835a588bd847911adcd",
+      "oracle_git_tree": "5c600b95a4afde57b97fd9da56e3df54df53d084",
+      "oracle_sha256": "3494747b772b10f65d968280cb5fdceaa527b83961ca1e8f786bce9d7713155a",
+      "registration_readme_sha256": "adf3a1d34ca5c43eee9c3bc95bb91e00a0065a58feb19f33c850f10862ed064d",
+      "source_sha256": {
+        "src/fetchgraph/__init__.py": "096f91aa29fda6951fd8f1bf7a49afe54eb1613968843a0cb6532232b21d72df",
+        "src/fetchgraph/parsing/plan_parser.py": "31942c0b361cca9231cb4aaf8a3249b2e5d76649de92b49441f813151855e899",
+        "src/fetchgraph/planning/normalize/plan_normalizer.py": "dddbf56494b523d531f84c88ec51508f9e16c0475e42f0b1e23827ee3549ad6c",
+        "src/fetchgraph/relational/providers/base.py": "8e8c7b9ce98c8ef489d32b67e48b8ca843281cb2704072e7311a7b7ba7530fff",
+        "src/fetchgraph/relational/providers/sql_provider.py": "344ea5a0dc88648a4910c37627510c487b656396eb017da46fa97ed3106b5085",
+        "src/fetchgraph/relational/providers/pandas_provider.py": "436e51adefba040b5c0c3f65abadc47a2cda6ab34f7330e901dd863d20e9e029"
+      },
+      "packages": {
+        "python": "3.12.2",
+        "repair": "0.2.2",
+        "pandas": "2.3.3",
+        "pydantic": "2.12.5",
+        "sqlite": "3.37.0"
+      },
+      "elapsed_seconds": 1.8571,
+      "results": {
+        "ambiguous": {
+          "pandas": "ACCEPTED_INVALID",
+          "sql": "PASS"
+        },
+        "disjunction": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "empty": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "group": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "inclusive-boundary": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "one-hop": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "row-count-non-null": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "two-hop": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "unknown": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        }
+      },
+      "pass_provider_pairs": 17,
+      "pass_on_both": 8
+    },
+    "candidate": {
+      "sha": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+      "oracle_git_tree": "5c600b95a4afde57b97fd9da56e3df54df53d084",
+      "oracle_sha256": "3494747b772b10f65d968280cb5fdceaa527b83961ca1e8f786bce9d7713155a",
+      "registration_readme_sha256": "adf3a1d34ca5c43eee9c3bc95bb91e00a0065a58feb19f33c850f10862ed064d",
+      "source_sha256": {
+        "src/fetchgraph/__init__.py": "096f91aa29fda6951fd8f1bf7a49afe54eb1613968843a0cb6532232b21d72df",
+        "src/fetchgraph/parsing/plan_parser.py": "31942c0b361cca9231cb4aaf8a3249b2e5d76649de92b49441f813151855e899",
+        "src/fetchgraph/planning/normalize/plan_normalizer.py": "dddbf56494b523d531f84c88ec51508f9e16c0475e42f0b1e23827ee3549ad6c",
+        "src/fetchgraph/relational/providers/base.py": "a109dc8d1dcae1986629d149ee55afda9942abc86b692b3f170062fadcbaf6b8",
+        "src/fetchgraph/relational/providers/sql_provider.py": "9263b329abfe148b89d85113772661ed6620080b5409a70e0393b7487bc6a34d",
+        "src/fetchgraph/relational/providers/pandas_provider.py": "5535cc66595ad441968ffc6fa31d77c6b3a348b4d7fc87ea5dba4a507e2dbb6c"
+      },
+      "packages": {
+        "python": "3.12.2",
+        "repair": "0.2.2",
+        "pandas": "2.3.3",
+        "pydantic": "2.12.5",
+        "sqlite": "3.37.0"
+      },
+      "elapsed_seconds": 1.6393,
+      "results": {
+        "ambiguous": {
+          "pandas": "ACCEPTED_INVALID",
+          "sql": "PASS"
+        },
+        "disjunction": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "empty": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "group": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "inclusive-boundary": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "one-hop": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "row-count-non-null": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "two-hop": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        },
+        "unknown": {
+          "pandas": "PASS",
+          "sql": "PASS"
+        }
+      },
+      "pass_provider_pairs": 17,
+      "pass_on_both": 8
+    }
+  },
+  "transitions": {
+    "PASS->PASS": 17,
+    "FAIL->PASS": 0,
+    "PASS->FAIL": 0,
+    "FAIL->FAIL": 1
+  }
+}

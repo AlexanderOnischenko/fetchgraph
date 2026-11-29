@@ -1,0 +1,629 @@
+{
+  "run": "bf054802",
+  "scope": "38 native failures and 3 independently partial returned answers",
+  "cases": [
+    {
+      "id": "agg_013",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "c931239abe9c9b1155a56ea80f2cbe7e60deec80021a8387f04c9ea1c78f3f01",
+      "prompt_sha256": "b2abed0deb19836e63b46173e9f3881a15659cf97626d5a23bc14e579b719a38",
+      "boundary": "planner ranked selection",
+      "unreached": [],
+      "hypothesis": "Every order ID and total reaches both providers, but only ten rows appear in the preview. The winning order is outside the preview. Missing argmax in the plan.",
+      "owner": "planner and relational ordering",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Run the frozen ranking treatment and independently verify winning identities and final answers."
+    },
+    {
+      "id": "agg_014",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "e4b75b6a23ef4ba1eaca9becb760892bf455b77a3f264d903db892bffa817cf0",
+      "prompt_sha256": "6c73a543fb95f5e6632a88040eca524a5a3e0e572f79f96dcc34b3cdd4419829",
+      "boundary": "planner ranked selection",
+      "unreached": [],
+      "hypothesis": "The scalar MIN(total) and ID projection do not establish argmin or a tie policy. SQL returns two legitimate IDs. Only one matches the original assertion.",
+      "owner": "planner and relational ordering",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Run the frozen ranking treatment and independently verify winning identities and final answers."
+    },
+    {
+      "id": "agg_032",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "e995653d0b024d69302ae858f6ddb2e09b7f0769ff44d1e14dac407b45ebc944",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "Two recovery attempts were spent; retain the unavailable response and evaluate separately on a fresh pair."
+    },
+    {
+      "id": "agg_033",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "f90e178f9c60fc9eb63edb5b2e8a5f837321c7d3402b8cead2af5536c183deba",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "agg_034",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "12d20f7e3acf5c4b777f50189a51e5eabb0d2bdd56b99fe3d0b65785c156dc92",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "agg_035",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "db943e9394c0ade6eb8d94f16697015590ad9f9fad486c95f076cd377839afb8",
+      "prompt_sha256": "0412282651ec042ab8564b322b76ae034fec30669f71842ecff7c7d5a221f103",
+      "boundary": "planner predicate or metric",
+      "unreached": [],
+      "hypothesis": "Equality compares a full date to YYYY-MM. SQLite soft matching happens to count the expected range on this dataset and Pandas does not. A range predicate must come from the plan or a defined date-granularity operator.",
+      "owner": "planner",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Verify a newly generated, explicit date range or extended-revenue operand on both backends."
+    },
+    {
+      "id": "agg_037",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "c47afaa85b90a672f4e92c9c365502cd82dc14bb37bc9c2753ec548e794b9ba9",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "Recovered plan rejects category at binding. Compare qualified grouping and explicit ranking in the independent catalog arm."
+    },
+    {
+      "id": "prod_ext_001",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "af93118c64e0cbf8cd32fe0c20c5ca40a0f29f002f31a7f4bc9bd414919a1f55",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "prod_ext_003",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "f902c986d021b2be428ef90363fb8d56469d96900789c655c42562d716603814",
+      "prompt_sha256": "66919bc10deab13e17d5f1d228f2f2cf1f51f06b6b7191cc8c7c27cf1050e9b8",
+      "boundary": "planner ranked selection",
+      "unreached": [],
+      "hypothesis": "Scalar MIN(price) loses the winning row identity. An ID projection beside an aggregate does not specify its associated row.",
+      "owner": "planner and relational ordering",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Run the frozen ranking treatment and independently verify winning identities and final answers."
+    },
+    {
+      "id": "prod_top_001",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "eaa6219cbc864dede27bfc2b94d3059c4c50a3c2351d8d252bdcd89ac3424e7d",
+      "prompt_sha256": "624955270dafaa0c404b8e5473d036ec4350627750d098ef8935f9060e97cdc9",
+      "boundary": "planner ranked selection",
+      "unreached": [],
+      "hypothesis": "A per-product revenue sum with LIMIT 1 omits direction and rank column. Ordering is missing before LIMIT.",
+      "owner": "planner and relational ordering",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Run the frozen ranking treatment and independently verify winning identities and final answers."
+    },
+    {
+      "id": "prod_top_002",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "64dc5ac6fbeadc79533a32ee5a1f83156261bd93dd04d2db052e80a04ad5e094",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "prod_top_003",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "d40c6774d21587497b786d6337338e0c5cf8626042d6e7e0f6b67154328a6397",
+      "prompt_sha256": "48d85fa51cace3d6bac6ba57c71cad840f1689a265f94680257b9c242e47ce31",
+      "boundary": "planner ranked selection",
+      "unreached": [],
+      "hypothesis": "Full per-product quantity sums allow an independent maximum. First ten serialized rows omit it. Explicit ranking or a result-wide operation is necessary.",
+      "owner": "planner and relational ordering",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Run the frozen ranking treatment and independently verify winning identities and final answers."
+    },
+    {
+      "id": "items_002",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "ca2e355729d374779c4b70a6c197a0adb56b4f55360946d4f3062c8e4f0a3fc6",
+      "prompt_sha256": "f8273f7af5b6aa2102329cb9b50bd30375e9db85f4fd9d98ece888f1fbbc9306",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "Filter reads aggregate alias before grouping. Requires HAVING and a second count over qualifying groups.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Require an explicit plan expressing the missing calculation and verify its full denotation before executing."
+    },
+    {
+      "id": "items_003",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "db653ec9f44a7b4bba61f29a19583fe2a1bc9bc00e827a788e283e12c8512aae",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "cust_top_001",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "819b1a642b22844b79e5dbe811333de4ed3a24abe5613e6da80b7f0eb840ad1c",
+      "prompt_sha256": "63d2c3593d16c4ee45a4788ef9ed83efa82ede8b0be0da624a8b032ad1a98660",
+      "boundary": "planner ranked selection",
+      "unreached": [],
+      "hypothesis": "A per-customer spend sum with LIMIT 1 omits direction and rank column. Customer relations do not establish ranking.",
+      "owner": "planner and relational ordering",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Run the frozen ranking treatment and independently verify winning identities and final answers."
+    },
+    {
+      "id": "cust_top_002",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "c1744de3801f3c8efe9d471b891bc7119e34814ffca34f1a521dd4cc6bb2819e",
+      "prompt_sha256": "63f25a16366f1fdf8e52d3d4990bb79de57d43736529781aee4086fc45015193",
+      "boundary": "planner predicate or metric",
+      "unreached": [],
+      "hypothesis": "Both providers execute the specified SUM(products.price) instead of extended line totals or order totals for the customer. This is a metric selection error.",
+      "owner": "planner",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Verify a newly generated, explicit date range or extended-revenue operand on both backends."
+    },
+    {
+      "id": "cust_top_004",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "c97e8ff8d24b937e4980636169c6dbcc39486efc824ec21b6cb32e2a1bae8c91",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "prod_17_cat",
+      "asserted": true,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "b597f894a14916c3de22c09e46581a8a8a3ba63d45bd9544ecfffc5bc045daec",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "Fixed-first-response recovery independently verified. Evaluate the whole policy on fresh input."
+    },
+    {
+      "id": "prod_112_sold_qty",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "e11bb7c5cfbba8e94df635d46dccd8f7cfbe484c8d0afbae7e5f56f83aba26b4",
+      "prompt_sha256": "73da5d95ab24651cff81b887e05d5a7aff49f797143462d49bfa8c62750787dd",
+      "boundary": "historical assertion",
+      "unreached": [],
+      "hypothesis": "Independent SQL and native answer agree on 17. The old literal is incorrect. Existing A1 already fixes it.",
+      "owner": "evaluator",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Retain both original and A1 verdicts; no product intervention."
+    },
+    {
+      "id": "prod_112_sold_rev",
+      "asserted": true,
+      "native_status": "mismatch",
+      "raw_sha256": "a606be806e0830b11866a18eff77439a05fc135115fcdfa10265b76652026cf9",
+      "prompt_sha256": "bc7ab23ee120f19761683766bb73ca8926cc83b824d55998667358c503752991",
+      "boundary": "historical assertion",
+      "unreached": [],
+      "hypothesis": "Independent SQL and native answer agree on 5757.73. The old literal is incorrect. Existing A1 already fixes it.",
+      "owner": "evaluator",
+      "oracle": "oracles/mismatch-review.json",
+      "next_observation": "Retain both original and A1 verdicts; no product intervention."
+    },
+    {
+      "id": "qa_001",
+      "asserted": false,
+      "native_status": "unchecked",
+      "raw_sha256": "e21bceecee4d163dd42c8d3cac5d1c9648bfb1943ec4679107be859de0ad6d0f",
+      "prompt_sha256": "dbbc1fa76db1ff429515b2f825d57f7f6322870918476bc292407649227390da",
+      "boundary": "planner scope",
+      "unreached": [],
+      "hypothesis": "Planner counts orders at joined line grain and requests scalar aggregates beside row projections. Aggregation returns spend but discards profile, latest order and purchase details.",
+      "owner": "planner",
+      "oracle": "oracles/returned-assessment.json",
+      "next_observation": "Require the appropriate unit of counting, ranked subset or joined detail at the next fresh generation."
+    },
+    {
+      "id": "qa_002",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "6d7f3a7c3c820226533055cf7482630385e40509b243def782bf4dbdc73edb92",
+      "prompt_sha256": "12164dc78771277a93407955a5728476e678400173bf473a883a52c5ac98b902",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "Both unqualified aggregate operands belong uniquely to the explicitly joined order_items table. Qualifying both recovers per-order quantities and counts. Group result omits order metadata and recency order.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Use the independent physical catalog comparison to distinguish new valid plans from unsupported operations."
+    },
+    {
+      "id": "qa_003",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e2cab52bdd5df44e9f68fcbe753874e2dd1b1ad018a34ef08cbf83be3245d9c0",
+      "prompt_sha256": "daac175eadbdc24750d14bd7372deea49fa968303b9709ebb5df32b263bf5586",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "SUM of missing order_items.amount. Inferring line_total is a semantic substitution. Grouped result would still omit customer labels and top ordering.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Use the independent physical catalog comparison to distinguish new valid plans from unsupported operations."
+    },
+    {
+      "id": "qa_004",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "22538af1aa84e75fef56767c25c81540b34ef091b7ef559d09ccc33a2e355b47",
+      "prompt_sha256": "4676a4b3eadd2468ab0d3b3f666b4b443401351563589cd42640f9b69ba1b9a7",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "SUM of missing order_items.amount. Grouped product IDs alone omit labels and requested revenue ranking.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Use the independent physical catalog comparison to distinguish new valid plans from unsupported operations."
+    },
+    {
+      "id": "qa_005",
+      "asserted": false,
+      "native_status": "unchecked",
+      "raw_sha256": "aaca292a6885508d75a1d48c15c5f67d37cd2eff66a538eccfaaea03f86e5e55",
+      "prompt_sha256": "2544a2299e3ae036c9f4be76e139ad3ba8864116ad994c57b3a22a38e3f453fc",
+      "boundary": "planner scope",
+      "unreached": [],
+      "hypothesis": "Planner requests grouped units with LIMIT 10 and no descending order. Both backends return ten groups before synthesis. Sorting those ten cannot recover the other nine leaders.",
+      "owner": "planner",
+      "oracle": "oracles/returned-assessment.json",
+      "next_observation": "Require the appropriate unit of counting, ranked subset or joined detail at the next fresh generation."
+    },
+    {
+      "id": "qa_006",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "bd40dafd10685ddcfb9ff996fd1c2253a61e98ebb6711c9d21f3fdaf8a3c0b74",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "qa_007",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "1fa4b848883f3b436a6a0b5bc914dd103cb19e9c3946e6e90f758bdcd208f503",
+      "prompt_sha256": "3b24957982bf2a7a0894ff378b0957f375c6bc2854ddbd64f4b5a57dfa39a7b4",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "COUNT(1) can count rows when no such literal column exists. Joining order items changes the count grain to lines and the second operand is an unbound arithmetic expression. A row count alone cannot answer the question.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Retain row-count checkpoint and check the separate missing revenue or product-detail obligation."
+    },
+    {
+      "id": "qa_008",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "fd61e0b9824831a8fa512fa90328ebf5825d7f4c82310cc80059dc34aa384072",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "Fixed-first-response recovery independently verified. Evaluate the whole policy on fresh input."
+    },
+    {
+      "id": "qa_009",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "2df3700d4defa578cbdb944ef7d29f38f09f28a83fd1e10e5b51e0087ee989ec",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "qa_010",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "70f617e7e6c8ab3fcb2cf5204a7fda69d94393b7cadffae21a51f5da4e71d167",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "qa_011",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "cfe1e27b82a3df0bda6e6ac5028597b5d3d4e45583bb33cba30ce80daa1ee196",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "qa_013",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "f656c29a9b723552cadd92752d8a2d224fc90eb90f9aada607ab54c79a1351d0",
+      "prompt_sha256": "2f0d68d418d840bca422261acec5ef04d6273907fad77efb536ce9f93d6d0da0",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "WHERE uses a postaggregation count alias. Also requires total nonordering customers and a detail page. Qualifying customer or order fields alone cannot supply these.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Require an explicit plan expressing the missing calculation and verify its full denotation before executing."
+    },
+    {
+      "id": "qa_014",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "1a96db7ef0113838487e1b5b2056f8f848e3e40314399d10c36f9cbb33dcb14d",
+      "prompt_sha256": "b182a712b90f83af1327eb45161357b60053f523f9bf86ae0ea89138fef26485",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "COUNT(*) can count rows where in_stock=0. Scalar aggregation discards requested product details. Independent SQL finds three matching IDs.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Retain row-count checkpoint and check the separate missing revenue or product-detail obligation."
+    },
+    {
+      "id": "qa_015",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "01259cbd52951fe04312636193382c41e91c9ce683bc0c54aee2a372477ee519",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "qa_016",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "7d4125d6a49f20d9d138d1106920b5fc7a811223abaa3a63b2dfaec8eeefb90c",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    },
+    {
+      "id": "qa_017",
+      "asserted": false,
+      "native_status": "unchecked",
+      "raw_sha256": "e744252ed8f74a1144485edb7f44418e6d610bf613f3dd55e4a39c31e5bcce08",
+      "prompt_sha256": "b1ceddb12f9e20a298cd1139eeb0fd23d7e3cce934cfc5a95744815dca564c0e",
+      "boundary": "planner scope",
+      "unreached": [],
+      "hypothesis": "Planner fetches all customer lines without order ID, order total or selection of the most expensive order. The context contains four extra lines and cannot assign lines back to orders.",
+      "owner": "planner",
+      "oracle": "oracles/returned-assessment.json",
+      "next_observation": "Require the appropriate unit of counting, ranked subset or joined detail at the next fresh generation."
+    },
+    {
+      "id": "qa_018",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "f8dd7bc7afa3e672d9e4b75b158274759004381d3f312fca7a3cb202f496b8d2",
+      "prompt_sha256": "de82f4552f7f2c47606640e4329d821935a057bdb541b2d1fd9cfdf0bfd44130",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "Arithmetic is encoded as a field. The language has no arithmetic-expression operand. Even a mathematically correct scalar sum omits line-by-product details and the requested reconciliation.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Require an explicit plan expressing the missing calculation and verify its full denotation before executing."
+    },
+    {
+      "id": "qa_022",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "202dfdd2a5f4ff0e5ab8544a5c750cf528f74ca4aea99890d296154106cce744",
+      "prompt_sha256": "f52fa503f9f2a7d349879168a2f2ca42a290747b5900dd57359b349513e04803",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "SUM of missing order_items.amount and count of order IDs after joining lines can duplicate orders. Missing full labels and descending ranking.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Use the independent physical catalog comparison to distinguish new valid plans from unsupported operations."
+    },
+    {
+      "id": "qa_023",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "c7336fe76ed45fdd081692d6d62d4d7071509a600895c1c6e01c24a63659fc6e",
+      "prompt_sha256": "63a5392e2ad5840c33c0080793f65ea2db1f31b8ab8af15e9817051c960ad3a0",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "Unqualified channel and category have unique explicit peers. Fully qualifying both still leaves amount unbound and no ranking by revenue.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Use the independent physical catalog comparison to distinguish new valid plans from unsupported operations."
+    },
+    {
+      "id": "qa_024",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "d42462c0bd32c6b4ddd1fb6e9024474d31f867b75251265dc9512e480ab84d40",
+      "prompt_sha256": "8fcf60f0c00e11bb5aaf65ba0b7a7594536a773256fbb4895b51fbec9cb91c11",
+      "boundary": "relational fetch",
+      "unreached": [
+        "synthesis"
+      ],
+      "hypothesis": "SUM of units_sold uses its own result alias as input. No physical operand or explicit ranking; substituting quantity is a semantic choice.",
+      "owner": "planner and relational binding",
+      "oracle": "oracles/field-review-control.json",
+      "next_observation": "Use the independent physical catalog comparison to distinguish new valid plans from unsupported operations."
+    },
+    {
+      "id": "qa_025",
+      "asserted": false,
+      "native_status": "error",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "prompt_sha256": "662edeaf2994648a9f62d7008915edadef6e1f0e0adcc8d9dda4ac0ac237eea0",
+      "boundary": "acquisition",
+      "unreached": [
+        "usable plan",
+        "fetch",
+        "synthesis"
+      ],
+      "hypothesis": "The original planner envelope ended at its length limit with empty final content.",
+      "owner": "planner acquisition",
+      "oracle": "oracles/registered.json",
+      "next_observation": "One registered corrected planning request with normal SAFE validation, physical binding and exact synthesis."
+    }
+  ]
+}

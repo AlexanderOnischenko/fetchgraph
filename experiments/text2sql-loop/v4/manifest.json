@@ -328,7 +328,83 @@
     {
       "study": "fresh/restored-pair/agg_013-control",
       "request": "af3a69fbe12449c42cf21787257c579fb605bcdb6b4c21273ab88da5f1d7fdc9",
-      "start": 1795977542.378836
+      "start": 1795977542.378836,
+      "ended": 1795978307.242047,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 5794,
+        "prompt_tokens": 4782,
+        "total_tokens": 10576,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-824"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-control",
+      "request": "e3e1b9f68ebff83e7eef4c6c4a429757daa85157528ebe5e9a694f534a1a913b",
+      "start": 1795978307.8657331,
+      "ended": 1795979231.006458,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 6816,
+        "prompt_tokens": 526,
+        "total_tokens": 7342,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-447"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-ordered",
+      "request": "e9d378256d5155cbedc6fc9e203fa9227d26da1d69083fa46c6f055b4398e7ed",
+      "start": 1795979267.6896589,
+      "ended": 1795980051.853746,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 5182,
+        "prompt_tokens": 5065,
+        "total_tokens": 10247,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-764"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-ordered",
+      "request": "214de010f904bea44bebc27d2d0c5249096d366c88d6b34d0e6612a8d16bd3fe",
+      "start": 1795980051.9489841,
+      "ended": 1795980365.691898,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 2210,
+        "prompt_tokens": 368,
+        "total_tokens": 2578,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-180"
+    },
+    {
+      "study": "fresh/restored-pair/prod_top_001-ordered",
+      "request": "018dff5a50f76581e3bacce918d2519ea6c46170426d30c8f0b506ebd15f60a2",
+      "start": 1795980447.497293
     }
   ],
   "changed_context_acquisition": {

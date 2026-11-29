@@ -18,6 +18,8 @@ if __name__ == "__main__":
     mode = os.environ.get("LOOP_MODE")
     if mode == "replay":
         from batch_evidence import main
+    elif mode == "fixed-planner":
+        from fixed_planner_bytes import main
     elif mode == "cache-replay":
         from v3.replay_proxy_cache import main
     else:

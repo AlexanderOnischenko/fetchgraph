@@ -405,13 +405,25 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 entity_prefixed = original_col_str.replace(f"{right_alias}__", f"{right_entity}__", 1)
                 if entity_prefixed not in df.columns and entity_prefixed not in right_df.columns:
                     right_df[entity_prefixed] = right_df[original_col_str]
+        # Pandas normally matches missing keys to each other. SQL equality joins
+        # keep each side's missing rows distinct, including for outer joins.
+        marker = object()
+        left_keys = [left_col]
+        right_keys = ["__merge_key"]
+        if df[left_col].isna().any() and right_df["__merge_key"].isna().any():
+            df = df.copy()
+            df[marker] = df[left_col].isna()
+            right_df[marker] = False
+            left_keys.append(marker)
+            right_keys.append(marker)
         merged = df.merge(
             right_df,
             how=relation.join.join_type,
-            left_on=left_col,
-            right_on="__merge_key",
+            left_on=left_keys,
+            right_on=right_keys,
             suffixes=("", f"_{right_entity}"),
         )
+        merged = merged.drop(columns=[marker], errors="ignore")
         merged = merged.drop(columns=[col for col in merged.columns if col.endswith("__merge_key")], errors="ignore")
         return merged
 

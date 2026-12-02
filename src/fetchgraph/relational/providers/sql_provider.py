@@ -545,7 +545,10 @@ class SqlRelationalDataProvider(RelationalDataProvider):
                 ent, fld = self._resolve_field(req.root_entity, spec.field, role)
                 col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg
-                if agg_func == "count_distinct":
+                if (spec.allows_row_count() and isinstance(self.connection, sqlite3.Connection)
+                        and not self._sqlite_has_column(req.root_entity, spec.field)):
+                    agg_expr = "COUNT(*)"
+                elif agg_func == "count_distinct":
                     agg_expr = f"COUNT(DISTINCT {col_ref})"
                 elif agg_func == "avg":
                     agg_expr = f"AVG({col_ref})"

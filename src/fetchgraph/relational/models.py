@@ -112,6 +112,10 @@ class AggregationSpec(BaseModel):
     agg: str
     alias: Optional[str] = None
 
+    def allows_row_count(self) -> bool:
+        """These bare COUNT operands denote rows if no literal root column exists."""
+        return self.agg == "count" and self.field in {"*", "1"}
+
     @model_validator(mode="before")
     @classmethod
     def bind_distinct_modifier(cls, data: Any) -> Any:

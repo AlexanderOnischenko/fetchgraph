@@ -571,6 +571,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             grouped = df.groupby(group_cols, dropna=False)
             agg_kwargs: Dict[str, Any] = {}
             for spec in req.aggregations:
+                alias = spec.alias or f"{spec.agg}_{spec.field}"
+                if spec.allows_row_count() and spec.field not in df.columns:
+                    # Group size includes nulls even when the group key is null.
+                    agg_kwargs[alias] = pd.NamedAgg(column=group_cols[0], aggfunc="size")
+                    continue
                 col = self._resolve_column(df, req.root_entity, spec.field)
                 func: Any
                 if spec.agg == "count_distinct":
@@ -579,7 +584,6 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                     func = "mean"
                 else:
                     func = spec.agg
-                alias = spec.alias or f"{spec.agg}_{spec.field}"
                 agg_kwargs[alias] = pd.NamedAgg(column=col, aggfunc=func)
             if agg_kwargs:
                 agg_df = grouped.agg(**agg_kwargs).reset_index()
@@ -598,6 +602,10 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
         agg_results: Dict[str, AggregationResult] = {}
         for spec in req.aggregations:
+            alias = spec.alias or f"{spec.agg}_{spec.field}"
+            if spec.allows_row_count() and spec.field not in df.columns:
+                agg_results[alias] = AggregationResult(key=alias, value=len(df))
+                continue
             field, role = spec.field, None
             if field not in df.columns:
                 role = self._joined_count_role(req, spec)
@@ -620,7 +628,6 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 value = df[col].mean()
             else:
                 value = getattr(df[col], spec.agg)()
-            alias = spec.alias or f"{spec.agg}_{spec.field}"
             agg_results[alias] = AggregationResult(key=alias, value=value)
         return QueryResult(aggregations=agg_results, meta={"relations_used": req.relations})
 

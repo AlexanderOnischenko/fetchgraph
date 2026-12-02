@@ -381,11 +381,16 @@ def _fingerprint_dir(data_dir: Path, *, verbose: bool = False) -> Mapping[str, o
     total_bytes = 0
     files_count = 0
     digest = hashlib.sha256()
-    for path in sorted(data_dir.rglob("*")):
+    paths: list[Path] = []
+    for child in data_dir.glob("*"):
+        if child.name in {".runs", ".cache"}:
+            continue
+        paths.append(child)
+        if child.is_dir() and not child.is_symlink():
+            paths.extend(child.rglob("*"))
+    for path in sorted(paths):
         if path.is_file():
             rel = path.relative_to(data_dir)
-            if rel.parts and rel.parts[0] in {".runs", ".cache"}:
-                continue
             stat = path.stat()
             record = {
                 "path": str(rel),

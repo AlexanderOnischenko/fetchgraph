@@ -7,6 +7,7 @@ import pytest
 from fetchgraph.core.context import BaseGraphAgent, ContextPacker
 from fetchgraph.relational import (
     AggregationSpec, ColumnDescriptor, EntityDescriptor, PandasRelationalDataProvider, SqlRelationalDataProvider,
+    RelationDescriptor, RelationJoin,
 )
 from fetchgraph.relational.normalize import normalize_relational_selectors
 
@@ -131,3 +132,63 @@ def test_sum_preserves_missing_inputs_and_real_zero(provider):
     for team in ("b", "absent"):
         result = fetch(provider, *measures, filters={"field": "team", "op": "=", "value": team})
         assert pd.isna(result.aggregations["total"].value)
+
+
+def test_unique_aggregate_alias_filters_groups_before_pagination(provider):
+    groups = [{"field": "team"}]
+    measure = {"field": "member", "agg": "count", "alias": "people"}
+    predicate = {"field": "people", "op": ">", "value": 1}
+    result = fetch(provider, measure, group_by=groups, filters=predicate, limit=1)
+    assert [(row.data["team"], row.data["people"]) for row in result.rows] == [("a", 3)]
+    assert fetch(provider, measure, group_by=groups, filters=predicate, offset=1).rows == []
+    # A physical field with the same name keeps its row-level meaning.
+    result = fetch(provider, {**measure, "alias": "member"}, group_by=groups,
+                   filters={"field": "member", "op": ">", "value": 2})
+    assert [(row.data["team"], row.data["member"]) for row in result.rows] == [("a", 1)]
+
+
+def test_ambiguous_aggregate_alias_filter_is_rejected(provider):
+    with pytest.raises(ValueError, match="unique output"):
+        fetch(provider, {"field": "member", "agg": "count", "alias": "people"},
+              {"field": "member", "agg": "sum", "alias": "people"},
+              group_by=[{"field": "team"}], filters={"field": "people", "op": ">", "value": 1})
+
+
+def test_aggregate_filter_does_not_infer_a_numeric_operand(provider):
+    with pytest.raises((KeyError, sqlite3.OperationalError)):
+        fetch(provider, {"field": "member", "agg": "count", "alias": "people"},
+              group_by=[{"field": "team"}], filters={"field": "people", "op": "=", "value": "3"})
+
+
+def test_aggregate_alias_is_not_shadowed_by_a_joined_physical_column():
+    frames = {
+        "entry": pd.DataFrame({"team": ["a"] * 3, "member": [1, 2, 3], "team_id": [1] * 3}),
+        "detail": pd.DataFrame({"id": [1], "people": [0]}),
+    }
+    entities = [
+        EntityDescriptor(name=name, columns=[ColumnDescriptor(name=column) for column in frame])
+        for name, frame in frames.items()
+    ]
+    relation = RelationDescriptor(
+        name="details", from_entity="entry", to_entity="detail",
+        join=RelationJoin(from_entity="entry", from_column="team_id", to_entity="detail", to_column="id"),
+    )
+    query = {
+        "op": "query", "root_entity": "entry", "relations": ["details"],
+        "group_by": [{"field": "team"}],
+        "aggregations": [{"field": "member", "agg": "count", "alias": "people"}],
+        "filters": {"field": "people", "op": ">", "value": 1},
+    }
+    with sqlite3.connect(":memory:") as db:
+        for name, frame in frames.items():
+            frame.to_sql(name, db, index=False)
+        expected = db.execute(
+            "SELECT e.team, COUNT(e.member) FROM entry e LEFT JOIN detail d ON e.team_id=d.id "
+            "GROUP BY e.team HAVING COUNT(e.member)>1"
+        ).fetchall()
+        assert expected == [("a", 3)]
+        for provider in (
+            PandasRelationalDataProvider("db", entities, [relation], frames),
+            SqlRelationalDataProvider("db", entities, [relation], db),
+        ):
+            assert [(row.data["team"], row.data["people"]) for row in provider.fetch("count", query).rows] == expected

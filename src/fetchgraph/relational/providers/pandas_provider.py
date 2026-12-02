@@ -511,11 +511,13 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
         df = self._apply_semantic_clauses(df, req.root_entity, req.semantic_clauses)
 
-        if req.filters:
+        physical_filter = isinstance(req.filters, ComparisonFilter) and req.filters.field in df.columns
+        group_filter = None if physical_filter else req.aggregate_output_filter()
+        if req.filters and group_filter is None:
             df = self._apply_filters(df, req.root_entity, req.filters, case_sensitive=req.case_sensitivity)
 
         if req.group_by or req.aggregations:
-            return self._aggregate(df, req, joined_roles, ambiguous_labels)
+            return self._aggregate(df, req, joined_roles, ambiguous_labels, group_filter)
 
         if req.select:
             base_columns = []
@@ -568,7 +570,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         return name
 
     def _aggregate(self, df: pd.DataFrame, req: RelationalQuery, joined_roles: dict[str, str],
-                   ambiguous_labels: set | None):
+                   ambiguous_labels: set | None, group_filter: ComparisonFilter | None = None):
         if req.group_by:
             group_cols = [self._group_column(df, req.root_entity, g, joined_roles, ambiguous_labels) for g in req.group_by]
             grouped = df.groupby(group_cols, dropna=False)
@@ -597,6 +599,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             else:
                 size_series = cast(pd.Series, grouped.size())
                 agg_df = size_series.reset_index(name="count")
+            if group_filter is not None:
+                agg_df = self._apply_filters(agg_df, req.root_entity, group_filter, case_sensitive=req.case_sensitivity)
             if req.offset:
                 agg_df = agg_df.iloc[req.offset :]
             if req.limit is not None:

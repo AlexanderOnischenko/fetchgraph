@@ -193,6 +193,28 @@ class RelationalQuery(BaseModel):
             outputs[label] = operation
         return self
 
+    def aggregate_output_filter(self) -> ComparisonFilter | None:
+        """Bind a numeric comparison on one explicit measure after grouping.
+
+        The caller first resolves physical root columns, which retain priority.
+        Qualified and compound predicates keep their existing row-level meaning.
+        """
+        clause = self.filters
+        if not self.group_by or not isinstance(clause, ComparisonFilter):
+            return None
+        if clause.entity is not None or not clause.field.isidentifier():
+            return None
+        if clause.op not in {"=", "!=", ">", "<", ">=", "<="} or type(clause.value) not in {int, float}:
+            return None
+        labels = [measure.alias or f"{measure.agg}_{measure.field}" for measure in self.aggregations]
+        if not any(measure.alias == clause.field for measure in self.aggregations):
+            return None
+        if labels.count(clause.field) != 1:
+            raise ValueError("An aggregate filter requires a unique output name")
+        if any(clause.field in {group.field, group.alias, group.field.rsplit(".", 1)[-1]} for group in self.group_by):
+            raise ValueError("An aggregate filter conflicts with a group output")
+        return clause
+
 
 class SchemaRequest(BaseModel):
     """Request schema description."""

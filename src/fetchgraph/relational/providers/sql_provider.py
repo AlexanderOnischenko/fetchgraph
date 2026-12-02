@@ -641,6 +641,10 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         self, req: RelationalQuery, joins: Sequence[str], index: JoinAliasIndex
     ):
         select_parts, group_cols = self._build_aggregations(req, index)
+        group_filter = None
+        if isinstance(self.connection, sqlite3.Connection) and isinstance(req.filters, ComparisonFilter):
+            if not self._sqlite_has_column(req.root_entity, req.filters.field):
+                group_filter = req.aggregate_output_filter()
         conditions: List[str] = []
         params: List[Any] = []
 
@@ -651,7 +655,8 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         params.extend(semantic_params)
 
         filter_sql = self._build_filters(
-            req.filters, req.root_entity, index, params, case_sensitive=req.case_sensitivity
+            None if group_filter is not None else req.filters,
+            req.root_entity, index, params, case_sensitive=req.case_sensitivity
         )
         if filter_sql:
             conditions.append(filter_sql)
@@ -677,6 +682,16 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             sql_parts.append(where_clause)
         if group_clause:
             sql_parts.append(group_clause)
+        if group_filter is not None:
+            position = next(i for i, measure in enumerate(req.aggregations) if measure.alias == group_filter.field)
+            aggregate = select_parts[len(group_cols) + position].removesuffix(
+                f" AS {self._quote_ident(group_filter.field)}"
+            )
+            predicate = self._build_comparison(
+                aggregate, group_filter.op, group_filter.value,
+                params, case_sensitive=req.case_sensitivity,
+            )
+            sql_parts.append(f"HAVING {predicate}")
         if order_clause:
             sql_parts.append(order_clause)
         sql_parts.append(self._pagination_clause(req))

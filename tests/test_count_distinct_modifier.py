@@ -46,11 +46,16 @@ def test_scalar_count_keeps_implicit_output_name_and_empty_result(provider):
         "count_entry.member"].value == 0
 
 
-def test_agent_executes_explicit_distinct_from_a_json_plan(provider):
+@pytest.mark.parametrize(("spec", "output"), [
+    ({"field": "member", "agg": "count", "is_distinct": True, "alias": "people"}, "people"),
+    ("COUNT(DISTINCT member)", "count_distinct_member"),
+    ({"field": " count( DiStInCt entry.member ) ", "alias": "people"}, "people"),
+], ids=["modifier", "expression", "qualified-expression-with-alias"])
+def test_agent_executes_explicit_distinct_from_a_json_plan(provider, spec, output):
     selectors = {
         "op": "query",
         "root_entity": "entry",
-        "aggregations": [{"field": "member", "agg": "count", "is_distinct": True, "alias": "people"}],
+        "aggregations": [spec],
     }
     plan_text = json.dumps({"context_plan": [{"provider": provider.name, "selectors": selectors}]})
     agent = BaseGraphAgent(
@@ -64,7 +69,24 @@ def test_agent_executes_explicit_distinct_from_a_json_plan(provider):
     )
     plan = agent._plan("Count unique members")
     context = agent._fetch("Count unique members", plan)
-    assert context[provider.name].raw.aggregations["people"].value == 2
+    assert context[provider.name].raw.aggregations[output].value == 2
+
+
+def test_distinct_expression_normalization_requires_one_column_and_preserves_literal_fields():
+    forms = [
+        "COUNT(member)",
+        "COUNT(DISTINCT member, team)",
+        "SUM(DISTINCT member)",
+        {"agg": "count", "field": "DISTINCT member"},
+    ]
+    selectors = {"op": "query", "root_entity": "entry", "aggregations": forms}
+    measures = normalize_relational_selectors(selectors)["aggregations"]
+    assert [(m["agg"], m["field"]) for m in measures] == [
+        ("count", "member"),
+        ("count", "DISTINCT member, team"),
+        ("sum", "DISTINCT member"),
+        ("count", "DISTINCT member"),
+    ]
 
 
 @pytest.mark.parametrize("modifier", ["false", "true", 0, 1, None, {}])

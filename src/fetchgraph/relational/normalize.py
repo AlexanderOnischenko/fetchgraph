@@ -7,6 +7,7 @@ from typing import Any, Dict, Optional
 from .types import SelectorsDict
 
 _AGG_REGEX = re.compile(r"^(?P<agg>[a-zA-Z_][\w]*)\s*\(\s*(?P<field>[^)]+)\s*\)$")
+_DISTINCT_COLUMN = re.compile(r"(?i:distinct)\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)")
 
 def _set_list_field(
     out: MutableMapping[str, Any],
@@ -100,6 +101,8 @@ def _parse_agg_field(value: Any) -> Optional[tuple[str, str]]:
         return None
     agg = match.group("agg").lower()
     field = match.group("field").strip()
+    if agg == "count" and (distinct := _DISTINCT_COLUMN.fullmatch(field)):
+        return "count_distinct", distinct[1]
     return agg, field
 
 def _normalize_filters(value: Any) -> Any:

@@ -120,3 +120,14 @@ def test_count_and_distinct_need_distinct_output_names(provider):
         fetch(provider, ordinary, {**ordinary, "is_distinct": True})
     with pytest.raises(ValueError, match="separate output name"):
         fetch(provider, {"agg": "count_distinct", "field": "member", "alias": "count_member"}, ordinary)
+
+
+def test_sum_preserves_missing_inputs_and_real_zero(provider):
+    measures = [{"field": "member", "agg": "sum", "alias": "total"}]
+    result = fetch(provider, *measures, group_by=[{"field": "team"}])
+    values = {row.data["team"]: row.data["total"] for row in result.rows}
+    assert values["a"] == 7
+    assert pd.isna(values["b"])
+    for team in ("b", "absent"):
+        result = fetch(provider, *measures, filters={"field": "team", "op": "=", "value": team})
+        assert pd.isna(result.aggregations["total"].value)

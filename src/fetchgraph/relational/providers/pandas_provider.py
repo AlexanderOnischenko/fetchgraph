@@ -586,7 +586,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                     func = spec.agg
                 agg_kwargs[alias] = pd.NamedAgg(column=col, aggfunc=func)
             if agg_kwargs:
-                agg_df = grouped.agg(**agg_kwargs).reset_index()
+                agg_df = grouped.agg(**agg_kwargs)
+                for alias, measure in agg_kwargs.items():
+                    if measure.aggfunc == "sum":
+                        agg_df[alias] = agg_df[alias].where(grouped[measure.column].count() > 0)
+                agg_df = agg_df.reset_index()
             else:
                 size_series = cast(pd.Series, grouped.size())
                 agg_df = size_series.reset_index(name="count")
@@ -626,6 +630,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 value = df[col].count()
             elif spec.agg == "avg":
                 value = df[col].mean()
+            elif spec.agg == "sum":
+                value = df[col].sum(min_count=1)
             else:
                 value = getattr(df[col], spec.agg)()
             agg_results[alias] = AggregationResult(key=alias, value=value)

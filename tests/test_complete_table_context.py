@@ -62,6 +62,17 @@ def test_complete_table_preserves_rows_and_a_separate_scalar_summary():
     }
 
 
+def test_complete_page_retains_the_known_number_of_matching_groups():
+    provider = Rows("items", [{"id": i} for i in range(20)])
+    provider.result.meta["matched_groups"] = 388
+    assert "Matched groups before pagination = 388" in provider.serialize(provider.result)
+    page = json.loads(fetch([provider])["items"].text)
+    assert page["returned_rows"] == len(page["rows"]) == 20
+    assert page["matched_groups"] == 388
+    provider.result.meta["matched_groups"] = 20
+    assert "matched_groups" not in json.loads(fetch([provider])["items"].text)
+
+
 def test_compact_rows_preserve_keys_types_duplicates_and_order():
     data = [{'k"\\\n': n, "слово": text} for n, text in
             [(None, "a\nb"), (False, "雪"), (0, "\\"), (1.5, ""), (2**61 + 1, "q")] * 3]

@@ -160,6 +160,22 @@ def test_aggregate_filter_does_not_infer_a_numeric_operand(provider):
               group_by=[{"field": "team"}], filters={"field": "people", "op": "=", "value": "3"})
 
 
+def test_matched_group_metadata_is_before_paging_and_never_infers_zero(provider):
+    measure = {"field": "member", "agg": "count", "alias": "people"}
+    query = {"group_by": [{"field": "team"}], "filters": {"field": "people", "op": ">=", "value": 0}}
+    first = fetch(provider, measure, **query, limit=1)
+    last = fetch(provider, measure, **query, limit=1, offset=1)
+    assert len(first.rows) == len(last.rows) == 1
+    assert first.meta["matched_groups"] == last.meta["matched_groups"] == 2
+    assert "Matched groups before pagination = 2" in provider.serialize(first)
+    full = fetch(provider, measure, **query, limit=None)
+    assert "Matched groups before pagination" not in provider.serialize(full)
+    for limit, offset in [(0, 0), (1, 99)]:
+        empty = fetch(provider, measure, **query, limit=limit, offset=offset)
+        assert empty.rows == []
+        assert empty.meta.get("matched_groups") in (None, 2)
+
+
 def test_aggregate_alias_is_not_shadowed_by_a_joined_physical_column():
     frames = {
         "entry": pd.DataFrame({"team": ["a"] * 3, "member": [1, 2, 3], "team_id": [1] * 3}),

@@ -234,6 +234,9 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return "Semantic matches: " + "; ".join(parts)
         if isinstance(obj, QueryResult):
             lines: List[str] = []
+            matched = obj.meta.get("matched_groups")
+            if type(matched) is int and matched > len(obj.rows):
+                lines.append(f"Matched groups before pagination = {matched}")
             for row in obj.rows[:10]:
                 parts = [f"{k}={v}" for k, v in row.data.items()]
                 for rk, rv in row.related.items():
@@ -304,6 +307,9 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             if not write_array(row.data.values()):
                 return None
         stream.write("]")
+        matched = obj.meta.get("matched_groups")
+        if type(matched) is int and matched > len(obj.rows):
+            stream.write(f',"matched_groups":{matched}')
         if obj.aggregations:
             stream.write(',"aggregations":[')
             for index, (label, measure) in enumerate(obj.aggregations.items()):

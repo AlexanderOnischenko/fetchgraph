@@ -699,6 +699,9 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         if isinstance(self.connection, sqlite3.Connection) and isinstance(req.filters, ComparisonFilter):
             if not self._sqlite_has_column(req.root_entity, req.filters.field):
                 group_filter = req.aggregate_output_filter()
+        count_groups = group_filter is not None and sqlite3.sqlite_version_info >= (3, 25)
+        if count_groups:
+            select_parts.append("COUNT(*) OVER ()")
         conditions: List[str] = []
         params: List[Any] = []
 
@@ -756,10 +759,17 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         if group_cols:
             columns = [desc[0] for desc in cursor.description]
+            records = cursor.fetchall()
+            metadata: Dict[str, Any] = {"group_by": group_cols, "relations_used": req.relations}
+            if count_groups:
+                columns = columns[:-1]
+                if records:
+                    metadata["matched_groups"] = records[0][-1]
+                records = [row[:-1] for row in records]
             rows = [
-                RowResult(entity=req.root_entity, data=dict(zip(columns, row))) for row in cursor.fetchall()
+                RowResult(entity=req.root_entity, data=dict(zip(columns, row))) for row in records
             ]
-            return QueryResult(rows=rows, meta={"group_by": group_cols, "relations_used": req.relations})
+            return QueryResult(rows=rows, meta=metadata)
 
         row = cursor.fetchone()
         agg_results: Dict[str, AggregationResult] = {}

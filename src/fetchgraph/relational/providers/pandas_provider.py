@@ -625,6 +625,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 agg_df = size_series.reset_index(name="count")
             if group_filter is not None:
                 agg_df = self._apply_filters(agg_df, req.root_entity, group_filter, case_sensitive=req.case_sensitivity)
+            metadata: Dict[str, Any] = {"group_by": group_cols, "relations_used": req.relations}
+            if group_filter is not None:
+                metadata["matched_groups"] = len(agg_df)
             if req.offset:
                 agg_df = agg_df.iloc[req.offset :]
             if req.limit is not None:
@@ -633,7 +636,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 RowResult(entity=req.root_entity, data=row.to_dict())
                 for _, row in self._materialization_frame(agg_df).iterrows()
             ]
-            return QueryResult(rows=rows, meta={"group_by": group_cols, "relations_used": req.relations})
+            return QueryResult(rows=rows, meta=metadata)
 
         agg_results: Dict[str, AggregationResult] = {}
         for spec in req.aggregations:

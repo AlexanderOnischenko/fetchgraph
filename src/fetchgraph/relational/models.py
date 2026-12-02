@@ -9,9 +9,13 @@ inputs/outputs.
 """
 
 import re
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, get_args
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+AggregationOperation = Literal["count", "count_distinct", "sum", "avg", "min", "max", "median"]
+AGGREGATION_OPERATIONS: tuple[AggregationOperation, ...] = get_args(AggregationOperation)
 
 
 class ColumnDescriptor(BaseModel):
@@ -107,11 +111,27 @@ class SemanticClause(BaseModel):
 
 
 class AggregationSpec(BaseModel):
-    """Aggregation specification."""
+    """Aggregation specification.
+
+    ``agg`` is a closed vocabulary of operation names. It is never a SQL
+    fragment or a host function name: the planner-facing JSON Schema and the
+    runtime boundary must advertise and accept only operations implemented by
+    the relational providers.
+    """
 
     field: str
-    agg: str
+    agg: AggregationOperation
     alias: Optional[str] = None
+
+    @field_validator("agg", mode="before")
+    @classmethod
+    def require_supported_operation(cls, operation: Any) -> Any:
+        """Canonicalize case and reject anything outside the provider vocabulary."""
+        if isinstance(operation, str):
+            operation = operation.strip().lower()
+        if not isinstance(operation, str) or operation not in AGGREGATION_OPERATIONS:
+            raise ValueError(f"Unsupported aggregation operation: {operation!r}")
+        return operation
 
     def allows_row_count(self) -> bool:
         """These bare COUNT operands denote rows if no literal root column exists."""
@@ -297,6 +317,8 @@ RelationalResponse = SchemaResult | SemanticOnlyResult | QueryResult
 
 
 __all__ = [
+    "AGGREGATION_OPERATIONS",
+    "AggregationOperation",
     "AggregationResult",
     "AggregationSpec",
     "ColumnDescriptor",

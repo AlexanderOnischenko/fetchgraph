@@ -69,6 +69,17 @@ class _MedianRegistration:
 _median_registrations: weakref.WeakValueDictionary[int, _MedianRegistration] = weakref.WeakValueDictionary()
 _median_install_lock = threading.Lock()
 
+# Request operation names are mapped to fixed SQL fragments. They are never
+# interpolated into the statement as caller-provided text.
+_SQL_AGGREGATE_FUNCTIONS: Dict[str, str] = {
+    "count": "COUNT",
+    "sum": "SUM",
+    "avg": "AVG",
+    "min": "MIN",
+    "max": "MAX",
+    "median": "MEDIAN",
+}
+
 
 @dataclass(frozen=True)
 class AliasInfo:
@@ -578,10 +589,13 @@ class SqlRelationalDataProvider(RelationalDataProvider):
                     agg_expr = f"COUNT(DISTINCT {col_ref})"
                 elif agg_func == "avg":
                     agg_expr = f"AVG({col_ref})"
-                elif agg_func.lower() == "median" and isinstance(self.connection, sqlite3.Connection):
+                elif agg_func == "median" and isinstance(self.connection, sqlite3.Connection):
                     agg_expr = f"{self._sqlite_median()}({col_ref})"
                 else:
-                    agg_expr = f"{agg_func.upper()}({col_ref})"
+                    sql_function = _SQL_AGGREGATE_FUNCTIONS.get(agg_func)
+                    if sql_function is None:
+                        raise ValueError(f"Unsupported aggregation operation: {agg_func!r}")
+                    agg_expr = f"{sql_function}({col_ref})"
                 alias = spec.alias or f"{spec.agg}_{spec.field}"
                 select_parts.append(f"{agg_expr} AS {self._quote_ident(alias)}")
         elif group_cols:

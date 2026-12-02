@@ -40,6 +40,17 @@ from ..semantic.backend import SemanticBackend
 from .base import RelationalDataProvider
 
 
+# Request operation names map to fixed reduction names. Unknown text never
+# reaches attribute lookup or pandas aggregation as a callable name.
+_PANDAS_AGGREGATE_FUNCTIONS: Dict[str, str] = {
+    "count": "count",
+    "sum": "sum",
+    "min": "min",
+    "max": "max",
+    "median": "median",
+}
+
+
 class PandasRelationalDataProvider(RelationalDataProvider):
     """Pandas-backed relational provider for in-memory datasets.
 
@@ -638,7 +649,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 elif spec.agg == "avg":
                     func = "mean"
                 else:
-                    func = spec.agg
+                    func = _PANDAS_AGGREGATE_FUNCTIONS.get(spec.agg)
+                    if func is None:
+                        raise ValueError(f"Unsupported aggregation operation: {spec.agg!r}")
                 agg_kwargs[alias] = pd.NamedAgg(column=col, aggfunc=func)
             if agg_kwargs:
                 agg_df = grouped.agg(**agg_kwargs)
@@ -694,8 +707,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 value = df[col].mean()
             elif spec.agg == "sum":
                 value = df[col].sum(min_count=1)
+            elif spec.agg == "min":
+                value = df[col].min()
+            elif spec.agg == "max":
+                value = df[col].max()
+            elif spec.agg == "median":
+                value = df[col].median()
             else:
-                value = getattr(df[col], spec.agg)()
+                raise ValueError(f"Unsupported aggregation operation: {spec.agg!r}")
             agg_results[alias] = AggregationResult(key=alias, value=value)
         return QueryResult(aggregations=agg_results, meta={"relations_used": req.relations})
 

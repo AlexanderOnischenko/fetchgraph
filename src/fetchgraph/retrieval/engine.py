@@ -18,7 +18,7 @@ from llm_output_repair import parse_json
 
 from fetchgraph.parsing.repair_runtime import recorder_for
 
-from fetchgraph.relational.models import RelationalQuery, SchemaRequest
+from fetchgraph.relational.models import AGGREGATION_OPERATIONS, RelationalQuery, SchemaRequest
 from fetchgraph.relational.normalize import normalize_relational_selectors
 from fetchgraph.relational.schema import (
     build_pandas_provider_from_schema,
@@ -533,14 +533,7 @@ class RetrievalEngine:
             field(item["expr"])
         for item in selectors.get("aggregations", []):
             field(item["field"])
-            if item["agg"] not in {
-                "count",
-                "count_distinct",
-                "sum",
-                "min",
-                "max",
-                "avg",
-            }:
+            if item["agg"] not in AGGREGATION_OPERATIONS:
                 raise ValueError()
         for item in selectors.get("group_by", []):
             field(item["field"], item.get("entity"))

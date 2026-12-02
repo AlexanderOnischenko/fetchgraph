@@ -469,7 +469,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         if not select:
             return df
         cols: List[str] = []
-        alias_map: Dict[Hashable, Hashable] = {}
+        labels: List[str] = []
         for expr in select:
             if "." in expr.expr:
                 ent, fld = expr.expr.split(".", 1)
@@ -477,11 +477,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             else:
                 col = self._resolve_column(df, root_entity, expr.expr)
             cols.append(col)
-            if expr.alias:
-                alias_map[col] = expr.alias
+            labels.append(expr.alias or col)
         selected = df[cols].copy()
-        if alias_map:
-            selected.columns = [alias_map.get(col, col) for col in selected.columns]
+        selected.columns = labels
         return selected
 
     def _handle_query(self, req: RelationalQuery):
@@ -516,7 +514,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         if req.filters and group_filter is None:
             df = self._apply_filters(df, req.root_entity, req.filters, case_sensitive=req.case_sensitivity)
 
-        if req.group_by or req.aggregations:
+        row_count = self._row_count_projection(req)
+        if row_count is not None and row_count.field in df.columns:
+            row_count = None
+        totals = {}
+        if row_count is not None:
+            label = row_count.alias or f"{row_count.agg}_{row_count.field}"
+            totals[label] = AggregationResult(key=label, value=len(df))
+        elif req.group_by or req.aggregations:
             return self._aggregate(df, req, joined_roles, ambiguous_labels, group_filter)
 
         if req.select:
@@ -546,7 +551,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             self._row_from_series(row, base_columns, req.root_entity, related_columns or None)
             for _, row in self._materialization_frame(df).iterrows()
         ]
-        return QueryResult(rows=rows, meta={"relations_used": req.relations})
+        return QueryResult(rows=rows, aggregations=totals, meta={"relations_used": req.relations})
 
     def _group_column(self, df: pd.DataFrame, root: str, group: GroupBySpec, roles: dict[str, str],
                       ambiguous_labels: set | None) -> str:

@@ -118,6 +118,35 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return edge.name
         return None
 
+    def _row_count_projection(self, req: RelationalQuery) -> AggregationSpec | None:
+        """A bare row count and plain root projections request a summary and a page.
+
+        The count covers the filtered root before pagination. Limit and offset
+        affect the returned rows only. The adapter must first rule out a literal
+        physical column named by the COUNT operand.
+        """
+        if req.group_by or req.relations or req.semantic_clauses or not req.select or len(req.aggregations) != 1:
+            return None
+        measure = req.aggregations[0]
+        if not measure.allows_row_count():
+            return None
+        table = next((table for table in self.entities if table.name == req.root_entity), None)
+        if table is None:
+            return None
+        fields = {column.name for column in table.columns}
+        labels = set()
+        for selected in req.select:
+            field = selected.expr
+            if "." in field:
+                entity, field = field.split(".", 1)
+                if entity != req.root_entity:
+                    return None
+            label = selected.alias or field
+            if not field.isidentifier() or field not in fields or label in labels:
+                return None
+            labels.add(label)
+        return measure
+
     # --- ContextProvider API ---
     def fetch(self, feature_name: str, selectors: Optional[SelectorsDict] = None, **kwargs) -> Any:
         """Fetch relational data according to structured JSON selectors.
@@ -183,7 +212,7 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
         """Return a complete rectangular row set in the available preview space."""
         if getattr(self.serialize, "__func__", None) is not _DEFAULT_SERIALIZE:
             return None
-        if not isinstance(obj, QueryResult) or obj.aggregations or len(obj.rows) <= 10:
+        if not isinstance(obj, QueryResult) or len(obj.rows) <= 10:
             return None
         first = obj.rows[0]
         width = len(first.data)
@@ -235,7 +264,16 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
                 stream.write(",")
             if not write_array(row.data.values()):
                 return None
-        stream.write("]}")
+        stream.write("]")
+        if obj.aggregations:
+            stream.write(',"aggregations":[')
+            for index, (label, measure) in enumerate(obj.aggregations.items()):
+                if index:
+                    stream.write(",")
+                if not write_array((label, measure.value)):
+                    return None
+            stream.write("]")
+        stream.write("}")
         return stream.getvalue() if stream.tell() <= max_chars else None
 
     def serialize_indexed_table(self, obj: Any, selectors: dict, *, max_chars: int) -> str | None:

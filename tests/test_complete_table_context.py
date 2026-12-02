@@ -51,6 +51,17 @@ def test_complete_rows_recover_value_outside_preview():
     assert item.raw is provider.result and item.tokens == len(item.text) // 4
 
 
+def test_complete_table_preserves_rows_and_a_separate_scalar_summary():
+    provider = Rows("items", [{"id": i} for i in range(20)])
+    provider.result.aggregations["total"] = AggregationResult(key="total", value=100)
+    item = fetch([provider], row_cap=2000)["items"]
+    table = json.loads(item.text)
+    assert table == {
+        "returned_rows": 20, "columns": ["id"], "rows": [[i] for i in range(20)],
+        "aggregations": [["total", 100]],
+    }
+
+
 def test_compact_rows_preserve_keys_types_duplicates_and_order():
     data = [{'k"\\\n': n, "слово": text} for n, text in
             [(None, "a\nb"), (False, "雪"), (0, "\\"), (1.5, ""), (2**61 + 1, "q")] * 3]
@@ -93,7 +104,7 @@ def test_unrepresentable_tail_retains_preview(bad):
     assert fetch([p])["items"].text == p.serialize(p.result)
 
 
-@pytest.mark.parametrize("shape", ["fields", "key_order", "related", "entity", "aggregation", "short"])
+@pytest.mark.parametrize("shape", ["fields", "key_order", "related", "entity", "unsupported_aggregation", "short"])
 def test_ineligible_result_shapes_retain_preview(shape):
     p = Rows("items", [{"x": 1, "y": 2} for _ in range(12)])
     last = p.result.rows[-1]
@@ -105,8 +116,8 @@ def test_ineligible_result_shapes_retain_preview(shape):
         last.related = {"private": {"x": 1}}
     elif shape == "entity":
         last.entity = "other"
-    elif shape == "aggregation":
-        p.result.aggregations = {"n": AggregationResult(key="n", value=12)}
+    elif shape == "unsupported_aggregation":
+        p.result.aggregations = {"n": AggregationResult(key="n", value=Decimal("0.1"))}
     else:
         p.result.rows = p.result.rows[:10]
     assert fetch([p])["items"].text == p.serialize(p.result)

@@ -109,3 +109,51 @@ def test_count_preserves_literal_root_column(provider, field):
 def test_count_shorthand_requires_exact_unqualified_operand(provider, agg, field):
     with pytest.raises((KeyError, ValueError, sqlite3.OperationalError)):
         query(provider, field, aggregations=[{"agg": agg, "field": field}])
+
+
+@pytest.mark.parametrize("field", ["*", "1"])
+@pytest.mark.parametrize(("limit", "offset"), [(None, 0), (1, 1), (0, 0), (20, 99)])
+def test_row_count_and_projection_preserve_total_before_paging(provider, field, limit, offset):
+    result = query(provider, field, select=[{"expr": "asset.v", "alias": "value"}],
+                   limit=limit, offset=offset)
+    assert result.aggregations["n"].value == 3
+    expected = [None, 7, None][offset:]
+    if limit is not None:
+        expected = expected[:limit]
+    assert [None if pd.isna(row.data["value"]) else row.data["value"] for row in result.rows] == expected
+
+
+def test_combined_count_empty_filter_and_duplicate_valued_rows(provider):
+    result = query(provider, "*", select=[{"expr": "kind"}],
+                   filters={"field": "key", "op": ">", "value": 9})
+    assert result.aggregations["n"].value == 0 and result.rows == []
+    result = query(provider, "*", select=[{"expr": "kind"}],
+                   filters={"field": "key", "op": "<", "value": 3})
+    assert result.aggregations["n"].value == 2
+    assert [row.data["kind"] for row in result.rows] == ["A", "A"]
+
+
+@pytest.mark.parametrize("field", ["*", "1"])
+def test_literal_count_columns_keep_aggregate_only_result(provider, field):
+    result = query(provider, field, root_entity="legacy", select=[{"expr": "k"}])
+    assert result.aggregations["n"].value == 1
+    assert result.rows == []
+
+
+def test_combined_projection_preserves_aliases_that_only_differ_in_case(provider):
+    result = query(provider, "*", select=[
+        {"expr": "key", "alias": "Value"},
+        {"expr": "v", "alias": "value"},
+    ], filters={"field": "key", "op": "=", "value": 2})
+    assert result.aggregations["n"].value == 1
+    assert [row.data for row in result.rows] == [{"Value": 2, "value": 7}]
+
+
+@pytest.mark.parametrize("with_count", [False, True])
+def test_repeated_projection_of_one_column_preserves_both_aliases(provider, with_count):
+    measures = [{"agg": "count", "field": "*", "alias": "n"}] if with_count else []
+    result = query(provider, "*", select=[
+        {"expr": "key", "alias": "first"},
+        {"expr": "key", "alias": "second"},
+    ], aggregations=measures, filters={"field": "key", "op": "=", "value": 2})
+    assert [row.data for row in result.rows] == [{"first": 2, "second": 2}]

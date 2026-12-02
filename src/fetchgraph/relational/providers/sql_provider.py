@@ -581,7 +581,10 @@ class SqlRelationalDataProvider(RelationalDataProvider):
     def _handle_query(self, req: RelationalQuery):
         joins, index = self._build_relations(req)
 
-        if req.group_by or req.aggregations:
+        row_count = self._row_count_projection(req) if isinstance(self.connection, sqlite3.Connection) else None
+        if row_count is not None and self._sqlite_has_column(req.root_entity, row_count.field):
+            row_count = None
+        if row_count is None and (req.group_by or req.aggregations):
             return self._handle_aggregate_query(req, joins, index)
 
         related_columns: Dict[str, Tuple[str, str]] = {}
@@ -625,6 +628,32 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             sql_parts.append(where_clause)
         if order_clause:
             sql_parts.append(order_clause)
+        if row_count is not None:
+            # A single statement preserves one snapshot for count and page,
+            # including a page beyond the end or selected cells that are all NULL.
+            source_sql = " ".join(part for part in sql_parts if part)
+            identity = uuid.uuid4().hex
+            source = self._quote_ident(f"fetchgraph_source_{identity}")
+            page = self._quote_ident(f"fetchgraph_page_{identity}")
+            marker = self._quote_ident(f"fetchgraph_present_{identity}")
+            sql = (
+                f"WITH {source} AS ({source_sql}), "
+                f"{page} AS (SELECT {source}.*, 1 AS {marker} FROM {source} {self._pagination_clause(req)}) "
+                f"SELECT {page}.*, (SELECT COUNT(*) FROM {source}) "
+                f"FROM (SELECT 1) AS seed LEFT JOIN {page} ON 1=1"
+            )
+            cursor = self.connection.cursor()
+            cursor.execute(sql, params)
+            records = cursor.fetchall()
+            rows = [
+                self._row_from_db(record[:-2], base_columns, base_columns, req.root_entity)
+                for record in records if record[-2] is not None
+            ]
+            label = row_count.alias or f"{row_count.agg}_{row_count.field}"
+            return QueryResult(
+                rows=rows, aggregations={label: AggregationResult(key=label, value=records[0][-1])},
+                meta={"relations_used": req.relations},
+            )
         sql_parts.append(self._pagination_clause(req))
 
         sql = " ".join(part for part in sql_parts if part)

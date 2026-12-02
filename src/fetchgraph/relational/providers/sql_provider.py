@@ -548,7 +548,28 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             for spec in req.aggregations:
                 role = self._count_entity(req, spec)
                 ent, fld = self._resolve_field(req.root_entity, spec.field, role)
-                col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
+                factors = spec.product_fields() if isinstance(self.connection, sqlite3.Connection) else None
+                known_entity = ent == req.root_entity or ent in index.by_key or ent in index.by_entity
+                physical = index.by_key[ent].entity if ent in index.by_key else ent
+                literal_exists = factors is not None and known_entity and self._sqlite_has_column(physical, fld)
+                if factors is not None and not literal_exists:
+                    references = []
+                    for factor in factors:
+                        entity, column = self._resolve_field(req.root_entity, factor, None)
+                        alias = self._lookup_alias(entity, index)
+                        physical_entity = index.by_key[entity].entity if entity in index.by_key else entity
+                        descriptor = next((table for table in self.entities if table.name == physical_entity), None)
+                        if descriptor is None or not any(
+                            item.name == column and item.type.lower() in {
+                                "int", "integer", "bigint", "smallint", "float", "real", "double", "numeric", "decimal"
+                            }
+                            for item in descriptor.columns
+                        ):
+                            raise ValueError("Product operands require declared numeric columns")
+                        references.append(self._column_ref(alias, column))
+                    col_ref = f"({references[0]} * {references[1]})"
+                else:
+                    col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg
                 if (spec.allows_row_count() and isinstance(self.connection, sqlite3.Connection)
                         and not self._sqlite_has_column(req.root_entity, spec.field)):

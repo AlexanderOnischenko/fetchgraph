@@ -8,6 +8,7 @@ models are intentionally LLM-agnostic and rely solely on structured JSON
 inputs/outputs.
 """
 
+import re
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
@@ -115,6 +116,12 @@ class AggregationSpec(BaseModel):
     def allows_row_count(self) -> bool:
         """These bare COUNT operands denote rows if no literal root column exists."""
         return self.agg == "count" and self.field in {"*", "1"}
+
+    def product_fields(self) -> tuple[str, str] | None:
+        """Recognize exactly two column factors after literal field binding fails."""
+        identifier = r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?"
+        match = re.fullmatch(rf"\s*({identifier})\s*\*\s*({identifier})\s*", self.field)
+        return (match[1], match[2]) if match else None
 
     @model_validator(mode="before")
     @classmethod

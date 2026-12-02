@@ -150,7 +150,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             add_entity(group.entity or entity_from_field(group.field))
 
         for agg in req.aggregations:
-            add_entity(entity_from_field(agg.field))
+            fields = (agg.field,) if agg.field in self._get_frame(req.root_entity).columns else (
+                agg.product_fields() or (agg.field,)
+            )
+            for field in fields:
+                add_entity(entity_from_field(field))
 
         return referenced
 
@@ -584,11 +588,31 @@ class PandasRelationalDataProvider(RelationalDataProvider):
     def _aggregate(self, df: pd.DataFrame, req: RelationalQuery, joined_roles: dict[str, str],
                    ambiguous_labels: set | None, group_filter: ComparisonFilter | None = None,
                    *, observed_groups: bool = False):
+        product_columns: dict[int, Hashable] = {}
+        for position, spec in enumerate(req.aggregations):
+            factors = spec.product_fields()
+            if factors is None:
+                continue
+            try:
+                self._resolve_column(df, req.root_entity, spec.field)
+                continue
+            except KeyError:
+                pass
+            columns = [self._resolve_column(df, req.root_entity, factor) for factor in factors]
+            if not all(pdt.is_numeric_dtype(df[column].dtype) for column in columns):
+                raise ValueError("Product operands require numeric columns")
+            marker = object()
+            left, right = df[columns[0]], df[columns[1]]
+            if pdt.is_integer_dtype(left.dtype) and pdt.is_integer_dtype(right.dtype):
+                # Fixed-width integer multiplication can wrap before the reduction.
+                left, right = left.astype(object), right.astype(object)
+            df[marker] = left * right
+            product_columns[position] = marker
         if req.group_by:
             group_cols = [self._group_column(df, req.root_entity, g, joined_roles, ambiguous_labels) for g in req.group_by]
             grouped = df.groupby(group_cols, dropna=False, observed=observed_groups)
             agg_kwargs: Dict[str, Any] = {}
-            for spec in req.aggregations:
+            for position, spec in enumerate(req.aggregations):
                 alias = spec.alias or f"{spec.agg}_{spec.field}"
                 if spec.allows_row_count() and spec.field not in df.columns:
                     # Group size includes nulls even when the group key is null.
@@ -605,7 +629,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                             raise ValueError(f"Ambiguous aggregate field {field!r}")
                         if folded:
                             field, role = folded[0], None
-                col = self._resolve_column(df, req.root_entity, field, role)
+                col = product_columns.get(position)
+                if col is None:
+                    col = self._resolve_column(df, req.root_entity, field, role)
                 func: Any
                 if spec.agg == "count_distinct":
                     func = lambda s: s.nunique(dropna=True)
@@ -639,7 +665,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             return QueryResult(rows=rows, meta=metadata)
 
         agg_results: Dict[str, AggregationResult] = {}
-        for spec in req.aggregations:
+        for position, spec in enumerate(req.aggregations):
             alias = spec.alias or f"{spec.agg}_{spec.field}"
             if spec.allows_row_count() and spec.field not in df.columns:
                 agg_results[alias] = AggregationResult(key=alias, value=len(df))
@@ -657,7 +683,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                         field, role = folded[0], None
                     elif f"{role}__{field}" not in df.columns:
                         raise KeyError(f"Missing physical count column {role}.{field}")
-            col = self._resolve_column(df, req.root_entity, field, role)
+            col = product_columns.get(position)
+            if col is None:
+                col = self._resolve_column(df, req.root_entity, field, role)
             if spec.agg == "count_distinct":
                 value = df[col].nunique(dropna=True)
             elif spec.agg == "count":

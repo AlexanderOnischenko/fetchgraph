@@ -563,6 +563,15 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         return select_parts, group_cols
 
+    def _pagination_clause(self, req: RelationalQuery) -> str:
+        limit = req.limit
+        if limit is None and req.offset and isinstance(self.connection, sqlite3.Connection):
+            # SQLite requires LIMIT before OFFSET. A negative limit leaves the page unbounded.
+            limit = -1
+        limit_clause = f"LIMIT {limit}" if limit is not None else ""
+        offset_clause = f"OFFSET {req.offset}" if req.offset else ""
+        return " ".join(clause for clause in (limit_clause, offset_clause) if clause)
+
     # --- core handlers ---
     def _handle_query(self, req: RelationalQuery):
         joins, index = self._build_relations(req)
@@ -597,8 +606,6 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         order_clause = f"ORDER BY {semantic_order}" if semantic_order else ""
-        limit_clause = f"LIMIT {req.limit}" if req.limit is not None else ""
-        offset_clause = f"OFFSET {req.offset}" if req.offset else ""
 
         root_alias = self._lookup_alias(req.root_entity, index)
         sql_parts = [
@@ -613,10 +620,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             sql_parts.append(where_clause)
         if order_clause:
             sql_parts.append(order_clause)
-        if limit_clause:
-            sql_parts.append(limit_clause)
-        if offset_clause:
-            sql_parts.append(offset_clause)
+        sql_parts.append(self._pagination_clause(req))
 
         sql = " ".join(part for part in sql_parts if part)
         cursor = self.connection.cursor()
@@ -654,8 +658,6 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         group_clause = f"GROUP BY {', '.join(group_cols)}" if group_cols else ""
-        limit_clause = f"LIMIT {req.limit}" if req.limit is not None else ""
-        offset_clause = f"OFFSET {req.offset}" if req.offset else ""
 
         root_alias = self._lookup_alias(req.root_entity, index)
         sql_parts = [
@@ -672,10 +674,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             sql_parts.append(group_clause)
         if order_clause:
             sql_parts.append(order_clause)
-        if limit_clause:
-            sql_parts.append(limit_clause)
-        if offset_clause:
-            sql_parts.append(offset_clause)
+        sql_parts.append(self._pagination_clause(req))
 
         sql = " ".join(part for part in sql_parts if part)
         cursor = self.connection.cursor()

@@ -113,6 +113,7 @@ class ContextPacker:
     def pack(
         self, items: List[ContextItem], *,
         complete: Optional[Callable[[ContextItem, int], str | None]] = None,
+        fallback: Optional[Callable[[ContextItem, int], str | None]] = None,
     ) -> List[ContextItem]:
         if not items:
             logger.info("ContextPacker: no items to pack (max_tokens=%d)", self.max_tokens)
@@ -170,16 +171,22 @@ class ContextPacker:
 
         # Choose the original set of sources and summaries first. Only an original
         # preview may consume the unused budget, without displacing another source.
-        if complete:
+        expanded = set()
+        for render in (complete, fallback):
+            if render is None:
+                continue
             for index in kept_previews:
+                if index in expanded:
+                    continue
                 item = out[index]
                 allowance = self.max_tokens - budget + item.tokens
-                full = complete(item, allowance)
+                full = render(item, allowance)
                 if full is not None:
                     tokens = self._estimate_tokens(full)
                     if tokens <= allowance:
                         out[index] = item.model_copy(update={"text": full, "tokens": tokens})
                         budget += tokens - item.tokens
+                        expanded.add(index)
 
         total_tokens_after = sum(i.tokens for i in out)
         logger.info(
@@ -594,23 +601,25 @@ class BaseGraphAgent:
 
         pack = self.packer.pack
         if type(self.packer) is ContextPacker and getattr(pack, "__func__", None) is _NATIVE_PACK:
-            limits = {spec.provider: spec.max_tokens for spec in specs}
+            by_provider = {spec.provider: spec for spec in specs}
 
-            def complete(item: ContextItem, allowance: int) -> str | None:
-                render = getattr(self.providers[item.key], "serialize_complete_table", None)
+            def complete(item: ContextItem, allowance: int, *, indexed: bool = False) -> str | None:
+                name = "serialize_indexed_table" if indexed else "serialize_complete_table"
+                render = getattr(self.providers[item.key], name, None)
                 if not callable(render):
                     return None
-                limit = limits[item.key]
+                spec = by_provider[item.key]
+                limit = spec.max_tokens
                 if limit:
                     allowance = min(allowance, limit)
                 if allowance < 1:
                     return None
                 # Native token estimation floors character count divided by four.
                 cap = allowance * 4 + 3
-                table = render(item.raw, max_chars=cap)
+                table = render(item.raw, spec.selectors, max_chars=cap) if indexed else render(item.raw, max_chars=cap)
                 return table if isinstance(table, str) and len(table) <= cap else None
 
-            packed = pack(gathered, complete=complete)
+            packed = pack(gathered, complete=complete, fallback=lambda item, n: complete(item, n, indexed=True))
         else:
             packed = pack(gathered)
         total_tokens_after = sum(i.tokens for i in packed)

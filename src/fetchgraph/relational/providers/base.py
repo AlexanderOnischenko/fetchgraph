@@ -10,6 +10,7 @@ from typing import Any, List, Optional
 
 from ...core.models import ProviderInfo
 from ...core.protocols import ContextProvider, SupportsDescribe
+from ..indexed_table import indexed_table
 from ..models import (
     AggregationSpec,
     EntityDescriptor,
@@ -217,6 +218,46 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
         stream.write("]}")
         return stream.getvalue() if stream.tell() <= max_chars else None
 
+    def serialize_indexed_table(self, obj: Any, selectors: dict, *, max_chars: int) -> str | None:
+        """Try a complete indexed representation of an explicit primary-key/measure projection."""
+        if (getattr(self.serialize, "__func__", None) is not _DEFAULT_SERIALIZE
+                or getattr(self.serialize_complete_table, "__func__", None) is not _DEFAULT_COMPLETE_TABLE
+                or not isinstance(obj, QueryResult) or not obj.rows or obj.aggregations):
+            return None
+        root = selectors.get("root_entity")
+        if (selectors.get("op") != "query" or root != obj.rows[0].entity or selectors.get("relations")
+                or selectors.get("group_by") or selectors.get("aggregations")):
+            return None
+        selected = selectors.get("select")
+        if not isinstance(selected, list) or len(selected) != 2:
+            return None
+        tables = [table for table in self.entities if table.name == root]
+        if len(tables) != 1:
+            return None
+        cols = tables[0].columns
+        primary = [col.name for col in cols if col.role == "primary_key" and col.type.lower() in {"int", "integer"}]
+        if len(primary) != 1 or sum(col.role == "primary_key" for col in cols) != 1:
+            return None
+        fields = {}
+        for projected in selected:
+            if not isinstance(projected, dict) or set(projected) - {"expr", "alias"}:
+                return None
+            expr = projected.get("expr")
+            if not isinstance(expr, str):
+                return None
+            physical = expr.removeprefix(f"{root}.")
+            matches = [col for col in cols if col.name == physical]
+            label = projected.get("alias") or physical
+            if (len(matches) != 1 or "." in physical or type(label) is not str
+                    or matches[0].type.lower() not in {"int", "integer", "float", "real", "double"}):
+                return None
+            fields[physical] = label
+        if len(fields) != 2 or primary[0] not in fields or tuple(fields.values()) != tuple(obj.rows[0].data):
+            return None
+        key = fields.pop(primary[0])
+        measure, = fields.values()
+        return indexed_table(obj, key, measure, max_chars)
+
   # --- SupportsDescribe API ---
     def describe(self) -> ProviderInfo:
         """
@@ -411,5 +452,6 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
 
 # Custom serializers own their textual projection, including any redactions.
 _DEFAULT_SERIALIZE = RelationalDataProvider.serialize
+_DEFAULT_COMPLETE_TABLE = RelationalDataProvider.serialize_complete_table
 
 __all__ = ["RelationalDataProvider"]

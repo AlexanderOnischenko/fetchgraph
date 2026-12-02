@@ -293,6 +293,11 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         if isinstance(clause, ComparisonFilter):
             ent, fld = self._resolve_field(root_entity, clause.field, clause.entity)
             col = self._column_ref(self._lookup_alias(ent, index), fld)
+            if isinstance(self.connection, sqlite3.Connection):
+                prefix = self._calendar_month_prefix(root_entity, clause, case_sensitive=case_sensitive)
+                if prefix is not None:
+                    params.append(prefix)
+                    return f"SUBSTR({col}, 1, 8) = ?"
             value = self._comparison_literal(root_entity, clause)
             return self._build_comparison(col, clause.op, value, params, case_sensitive=case_sensitive)
         if isinstance(clause, LogicalFilter):

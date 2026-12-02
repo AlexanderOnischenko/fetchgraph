@@ -78,6 +78,26 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
         value = int(text)
         return value if -(2**63) <= value < 2**63 else text
 
+    def _calendar_month_prefix(
+        self, root: str, clause: ComparisonFilter, *, case_sensitive: bool
+    ) -> str | None:
+        """Bind a soft equality at month precision on a declared root date."""
+        value = clause.value
+        if case_sensitive or clause.op != "=" or not isinstance(value, str):
+            return None
+        month = value.strip()
+        if not re.fullmatch(r"(?!0000)[0-9]{4}-(0[1-9]|1[0-2])", month):
+            return None
+        entity, field = clause.entity, clause.field
+        if entity is None and "." in field:
+            entity, field = field.split(".", 1)
+        if entity not in (None, root):
+            return None
+        descriptor = next((table for table in self.entities if table.name == root), None)
+        if descriptor and any(col.name == field and col.type.lower() == "date" for col in descriptor.columns):
+            return month + "-"
+        return None
+
     def _joined_count_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
         """Eligible alternative to a missing root operand on an explicitly joined scalar count."""
         if (spec.agg != "count" or not spec.field.isascii() or not spec.field.isidentifier() or len(req.aggregations) != 1

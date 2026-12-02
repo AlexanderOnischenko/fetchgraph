@@ -287,6 +287,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             if isinstance(series, pd.DataFrame):
                 series = series.squeeze()
             series = cast(pd.Series, series)
+            prefix = self._calendar_month_prefix(root_entity, clause, case_sensitive=case_sensitive)
+            if prefix is not None:
+                return df.loc[series.astype("string").str.startswith(prefix, na=False)]
             value = clause.value
             if pdt.is_integer_dtype(series.dtype) or pdt.is_float_dtype(series.dtype):
                 value = self._comparison_literal(root_entity, clause)

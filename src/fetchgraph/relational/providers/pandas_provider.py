@@ -484,6 +484,12 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
     def _handle_query(self, req: RelationalQuery):
         df = self._get_frame(req.root_entity).copy()
+        refinement = self._dependent_root_projection(req)
+        if refinement is not None:
+            key, additions = refinement
+            if df[key].isna().any() or not df[key].is_unique:
+                raise ValueError("Root projection requires a unique non-null primary key")
+            req = req.model_copy(update={"group_by": [*req.group_by, *additions]})
         base_columns = list(df.columns)
         related_columns: Dict[str, Tuple[str, str]] = {}
         requested = self._collect_referenced_entities(req)
@@ -522,7 +528,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             label = row_count.alias or f"{row_count.agg}_{row_count.field}"
             totals[label] = AggregationResult(key=label, value=len(df))
         elif req.group_by or req.aggregations:
-            return self._aggregate(df, req, joined_roles, ambiguous_labels, group_filter)
+            return self._aggregate(df, req, joined_roles, ambiguous_labels, group_filter,
+                                   observed_groups=refinement is not None)
 
         if req.select:
             base_columns = []
@@ -575,10 +582,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         return name
 
     def _aggregate(self, df: pd.DataFrame, req: RelationalQuery, joined_roles: dict[str, str],
-                   ambiguous_labels: set | None, group_filter: ComparisonFilter | None = None):
+                   ambiguous_labels: set | None, group_filter: ComparisonFilter | None = None,
+                   *, observed_groups: bool = False):
         if req.group_by:
             group_cols = [self._group_column(df, req.root_entity, g, joined_roles, ambiguous_labels) for g in req.group_by]
-            grouped = df.groupby(group_cols, dropna=False)
+            grouped = df.groupby(group_cols, dropna=False, observed=observed_groups)
             agg_kwargs: Dict[str, Any] = {}
             for spec in req.aggregations:
                 alias = spec.alias or f"{spec.agg}_{spec.field}"

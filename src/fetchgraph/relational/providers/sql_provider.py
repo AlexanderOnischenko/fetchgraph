@@ -579,6 +579,31 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
     # --- core handlers ---
     def _handle_query(self, req: RelationalQuery):
+        refinement = self._dependent_root_projection(req)
+        if refinement is None or not isinstance(self.connection, sqlite3.Connection):
+            return self._handle_bound_query(req)
+        key, additions = refinement
+        snapshot = self._quote_ident(f"fetchgraph_key_{uuid.uuid4().hex}")
+        self.connection.execute(f"SAVEPOINT {snapshot}").close()
+        try:
+            table = self._quote_table(self._table_name(req.root_entity))
+            column = self._quote_ident(key)
+            cursor = self.connection.execute(
+                f"SELECT COUNT(*), COUNT({column}), COUNT(DISTINCT {column}) FROM {table}"
+            )
+            total, present, distinct = cursor.fetchone()
+            cursor.close()
+            if total != present or total != distinct:
+                raise ValueError("Root projection requires a unique non-null primary key")
+            refined = req.model_copy(update={"group_by": [*req.group_by, *additions]})
+            return self._handle_bound_query(refined)
+        except BaseException:
+            self.connection.execute(f"ROLLBACK TO {snapshot}").close()
+            raise
+        finally:
+            self.connection.execute(f"RELEASE {snapshot}").close()
+
+    def _handle_bound_query(self, req: RelationalQuery):
         joins, index = self._build_relations(req)
 
         row_count = self._row_count_projection(req) if isinstance(self.connection, sqlite3.Connection) else None

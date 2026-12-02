@@ -15,6 +15,7 @@ from ..models import (
     AggregationSpec,
     EntityDescriptor,
     ComparisonFilter,
+    GroupBySpec,
     QueryResult,
     RelationalQuery,
     RelationDescriptor,
@@ -152,6 +153,38 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
                 return None
             labels.add(label)
         return measure
+
+    def _dependent_root_projection(self, req: RelationalQuery) -> tuple[str, list[GroupBySpec]] | None:
+        """Classify a grouping refinement whose adapter must prove the root PK."""
+        if len(req.group_by) != 1 or not req.select:
+            return None
+        table = next((table for table in self.entities if table.name == req.root_entity), None)
+        keys = [column.name for column in table.columns if column.role == "primary_key"] if table else []
+        if len(keys) != 1 or not keys[0].isidentifier():
+            return None
+        key = keys[0]
+        group = req.group_by[0]
+        if (group.entity not in (None, req.root_entity)
+                or group.field not in {key, f"{req.root_entity}.{key}"} or group.alias not in (None, key)):
+            return None
+        fields = {column.name for column in table.columns}
+        measures = {measure.alias or f"{measure.agg}_{measure.field}" for measure in req.aggregations}
+        additions = []
+        seen = {key}
+        for selected in req.select:
+            field = selected.expr
+            if "." in field:
+                entity, field = field.split(".", 1)
+                if entity != req.root_entity:
+                    continue
+            if field not in fields or not field.isidentifier():
+                continue
+            if selected.alias not in (None, field) or field in measures:
+                return None
+            if field not in seen:
+                additions.append(GroupBySpec(entity=req.root_entity, field=field))
+                seen.add(field)
+        return (key, additions) if additions else None
 
     # --- ContextProvider API ---
     def fetch(self, feature_name: str, selectors: Optional[SelectorsDict] = None, **kwargs) -> Any:

@@ -117,7 +117,7 @@ def _normalize_filters(value: Any) -> Any:
         return _normalize_logical_filter(normalized)
     if isinstance(value, dict) and value.get("type") == "logical":
         return _normalize_logical_filter(value)
-    if isinstance(value, dict) and value.get("type") == "comparison":
+    if isinstance(value, dict) and value.get("type", "comparison") == "comparison":
         return _normalize_comparison_filter(value)
     return value
 
@@ -141,7 +141,7 @@ def _normalize_comparison_filter(value: Any) -> Any:
     null_check_ops = {"is_null", "is_not_null"}
     
     if op_lower in null_check_ops:
-        normalized["value"] = None
+        normalized.setdefault("value", None)
     
     return normalized
 

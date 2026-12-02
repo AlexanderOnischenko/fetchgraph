@@ -10,7 +10,7 @@ inputs/outputs.
 
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ColumnDescriptor(BaseModel):
@@ -70,6 +70,15 @@ class ComparisonFilter(BaseModel):
     field: str
     op: str
     value: Any
+
+    @model_validator(mode="after")
+    def bind_null_predicate(self) -> ComparisonFilter:
+        op = self.op.lower()
+        if op in {"is_null", "is_not_null"}:
+            if self.value is not None:
+                raise ValueError("A NULL predicate does not accept a comparison value")
+            self.op = op
+        return self
 
 
 class LogicalFilter(BaseModel):

@@ -203,6 +203,11 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         *,
         case_sensitive: bool,
     ) -> str:
+        if op == "is_null":
+            return f"{column} IS NULL"
+        if op == "is_not_null":
+            return f"{column} IS NOT NULL"
+
         def _is_string_like(val: Any) -> bool:
             if isinstance(val, str):
                 return True

@@ -203,6 +203,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         *,
         case_sensitive: bool,
     ) -> pd.Series:
+        if op == "is_null":
+            return series.isna()
+        if op == "is_not_null":
+            return series.notna()
+
         is_string_series = pdt.is_string_dtype(series) or series.dtype == "object"
 
         def _is_string_like(val: Any) -> bool:

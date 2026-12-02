@@ -100,9 +100,15 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
 
     def _joined_count_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
         """Eligible alternative to a missing root operand on an explicitly joined scalar count."""
-        if (spec.agg != "count" or not spec.field.isascii() or not spec.field.isidentifier() or len(req.aggregations) != 1
-                or len(req.relations) != 1 or req.select or req.group_by or req.semantic_clauses
-                or req.offset or req.limit == 0 or spec.field.lower() in {"rowid", "oid", "_rowid_"}):
+        if (spec.agg != "count" or len(req.aggregations) != 1 or req.select or req.group_by
+                or req.semantic_clauses or req.offset or req.limit == 0):
+            return None
+        return self._direct_operand_role(req, spec)
+
+    def _direct_operand_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        """Candidate role for a bare operand after the adapter checks the physical root."""
+        if (not spec.field.isascii() or not spec.field.isidentifier() or len(req.relations) != 1
+                or spec.field.lower() in {"rowid", "oid", "_rowid_"}):
             return None
         roles = [edge for edge in self.relations if edge.name == req.relations[0]]
         if len(roles) != 1:

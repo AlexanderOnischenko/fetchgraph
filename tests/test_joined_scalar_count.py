@@ -36,11 +36,18 @@ def test_count_counts_nonnulls_with_join_multiplicity(provider, field, expected)
     assert count(provider, field)[f"count_{field}"].value == expected
 
 
-@pytest.mark.parametrize("overrides", [{"relations": []}, {"select": [{"expr": "key"}]},
-                                       {"group_by": [{"field": "key"}]}])
+@pytest.mark.parametrize("overrides", [{"relations": []}, {"select": [{"expr": "key"}]}])
 def test_unsupported_scope_stays_unresolved(provider, overrides):
     with pytest.raises((KeyError, ValueError, sqlite3.OperationalError)):
         count(provider, "value", **overrides)
+
+
+def test_grouped_count_resolves_the_same_explicitly_joined_operand(provider):
+    result = provider.fetch("count", {
+        "op": "query", "root_entity": "audit", "relations": ["entries"],
+        "group_by": [{"field": "key"}], "aggregations": [{"agg": "count", "field": "value"}],
+    })
+    assert {row.data["key"]: row.data["count_value"] for row in result.rows} == {1: 2, 2: 0, 3: 0}
 
 
 @pytest.mark.parametrize("full", [True, False])

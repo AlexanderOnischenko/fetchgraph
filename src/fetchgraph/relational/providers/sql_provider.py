@@ -479,7 +479,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
     def _count_entity(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
         if not isinstance(self.connection, sqlite3.Connection):
             return None
-        role = self._joined_count_role(req, spec)
+        role = self._direct_operand_role(req, spec) if req.group_by else self._joined_count_role(req, spec)
         if role is None:
             return None
         return None if self._sqlite_has_column(req.root_entity, spec.field) else role

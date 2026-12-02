@@ -586,7 +586,18 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                     # Group size includes nulls even when the group key is null.
                     agg_kwargs[alias] = pd.NamedAgg(column=group_cols[0], aggfunc="size")
                     continue
-                col = self._resolve_column(df, req.root_entity, spec.field)
+                field, role = spec.field, None
+                physical = self._get_frame(req.root_entity).columns
+                if field not in physical:
+                    role = self._direct_operand_role(req, spec)
+                    if role is not None:
+                        folded = [column for column in physical if isinstance(column, str)
+                                  and column.isascii() and column.lower() == field.lower()]
+                        if len(folded) > 1 or f"{role}__{field}" in physical:
+                            raise ValueError(f"Ambiguous aggregate field {field!r}")
+                        if folded:
+                            field, role = folded[0], None
+                col = self._resolve_column(df, req.root_entity, field, role)
                 func: Any
                 if spec.agg == "count_distinct":
                     func = lambda s: s.nunique(dropna=True)

@@ -222,7 +222,7 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             stream.write("]")
             return True
 
-        stream.write('{"columns":')
+        stream.write(f'{{"returned_rows":{len(obj.rows)},"columns":')
         if not write_array(columns):
             return None
         stream.write(',"rows":[')

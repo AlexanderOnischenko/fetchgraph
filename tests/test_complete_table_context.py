@@ -46,7 +46,7 @@ def test_complete_rows_recover_value_outside_preview():
     provider = Rows("items", data)
     item = fetch([provider], row_cap=2000)["items"]
     table = json.loads(item.text)
-    assert table == {"columns": ["id", "qty"], "rows": [list(row.values()) for row in data]}
+    assert table == {"returned_rows": len(data), "columns": ["id", "qty"], "rows": [list(row.values()) for row in data]}
     assert max(row[1] for row in table["rows"]) == 64
     assert item.raw is provider.result and item.tokens == len(item.text) // 4
 

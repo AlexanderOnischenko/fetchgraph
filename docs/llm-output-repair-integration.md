@@ -1,14 +1,15 @@
-# llm-output-repair integration (experimental)
+# Structured output repair integration
 
-The integration branch is based on Fetchgraph `dev`; `main` remains unchanged.
-The dependency is pinned to an immutable Git commit in `pyproject.toml`.
-**Do not publish Fetchgraph directly from this branch.** For a normal PyPI
-release, replace the direct URL dependency with a released library version.
+FetchGraph pins the published PyPI distribution `structured-output-repair==0.4.0`.
+It provides the existing `llm_output_repair` Python import and `llm-repair` CLI.
+The dependency uses a version pin in `pyproject.toml`, with no Git or wheel URL.
 
 ## Setup
 
 ```bash
-git checkout integration/llm-output-repair
+git checkout dev
+# When upgrading an environment containing the old distribution:
+python -m pip uninstall -y llm-output-repair
 python -m pip install -e '.[dev,mcp,demo]'
 ```
 
@@ -22,9 +23,15 @@ benchmark:
 export FETCHGRAPH_REPAIR_CRASH_CAPTURE=failed
 ```
 
-The default is the shared per-user directory provided by `llm-output-repair`.
+The default is the shared per-user directory provided by the repair library.
 On macOS it is `~/Library/Application Support/LLM-output-repair/dumps`.
 Set `FETCHGRAPH_REPAIR_DUMP_DIR` to an absolute private directory to override it.
+
+To opt in for all local demo QA invocations, put
+`FETCHGRAPH_REPAIR_CRASH_CAPTURE=failed` in the repository root's ignored
+`.env.demo_qa`. The demo CLI reads it for `chat`, `case run`, and `batch`,
+including the corresponding Make targets. An explicit environment setting,
+such as `FETCHGRAPH_REPAIR_CRASH_CAPTURE=off`, takes precedence.
 
 Allowed modes are `off` (default, no capture, even if a stale directory
 variable remains) and `failed` (capture final parser failures). To disable
@@ -58,14 +65,12 @@ deduplication of exact repeated failures.
 
 ## Release gate
 
-1. Run unit/regression CI and compare the demo QA baseline, including genuine
-   raw errors for `qa_008` and `qa_009` if those artifacts are available.
-2. Fix library compatibility issues in the library's own feature branch;
-   repin its tested SHA in Fetchgraph and rerun CI.
-3. Merge and publish a versioned `llm-output-repair` package.
-4. Change Fetchgraph's dependency from Git SHA to the released version.
-5. Merge the Fetchgraph integration into `dev`, and only then consider
-   the next Fetchgraph release.
+1. Install the pinned PyPI distribution and run the offline repair integration,
+   Retrieval API, and full regression tests.
+2. Compare the demo QA baseline with fixed inputs and model settings. Keep
+   frozen-plan replay and fresh inference measurements distinct.
+3. Build wheel and sdist, checking their metadata uses the released dependency.
+4. Include the verified integration in `dev` before preparing a FetchGraph release.
 
-The temporary Git dependency must not be merged into Fetchgraph's
-publishable `main` metadata.
+The verified 0.4.0 wheel SHA256 is
+`fd774a67fd60de3b2849cb2b9782073e0f89d835dd116085b465e9e9ac0b7cc3`.

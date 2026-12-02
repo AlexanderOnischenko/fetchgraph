@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
+
+from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
@@ -15,6 +18,8 @@ def ensure_repo_imports() -> None:
 
 
 ensure_repo_imports()
+
+from fetchgraph.parsing.repair_runtime import ENV_CAPTURE, ENV_DUMP_DIR  # noqa: E402
 
 from .batch import (  # noqa: E402
     handle_batch,
@@ -247,6 +252,15 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+
+    if args.command in {"chat", "batch"} or (
+        args.command == "case" and args.case_command == "run"
+    ):
+        local_settings = dotenv_values(ROOT / ".env.demo_qa")
+        for name in (ENV_CAPTURE, ENV_DUMP_DIR):
+            value = local_settings.get(name)
+            if value is not None:
+                os.environ.setdefault(name, value)
 
     if args.command == "gen":
         generate_and_save(args.out, rows=args.rows, seed=args.seed, enable_semantic=args.enable_semantic)

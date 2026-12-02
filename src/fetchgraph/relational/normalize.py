@@ -87,7 +87,7 @@ def _normalize_aggregations(value: Any) -> Any:
                 agg, field_name = parsed
                 entry.setdefault("agg", agg)
                 entry["field"] = field_name
-        if entry.get("field") and entry.get("agg"):
+        if (entry.get("field") and entry.get("agg")) or "is_distinct" in entry:
             normalized.append(entry)
     return normalized
 

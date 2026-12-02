@@ -112,6 +112,33 @@ class AggregationSpec(BaseModel):
     agg: str
     alias: Optional[str] = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def bind_distinct_modifier(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or "is_distinct" not in data:
+            return data
+        spec = dict(data)
+        distinct = spec.pop("is_distinct")
+        if type(distinct) is not bool or spec.keys() - {"field", "agg", "alias"}:
+            raise ValueError("is_distinct requires a boolean and a plain aggregation specification")
+        agg = spec.get("agg")
+        if not distinct:
+            if agg == "count_distinct":
+                raise ValueError("is_distinct=false conflicts with count_distinct")
+            return spec
+        if agg == "count_distinct":
+            return spec
+        if agg != "count":
+            raise ValueError("is_distinct=true is supported only on count")
+        # Lower into the existing reduction while retaining its original public output key.
+        field = spec.get("field")
+        if not isinstance(field, str) or not field:
+            raise ValueError("Distinct count requires a physical field")
+        spec["agg"] = "count_distinct"
+        if spec.get("alias") in (None, ""):
+            spec["alias"] = f"count_{field}"
+        return spec
+
 
 class GroupBySpec(BaseModel):
     """Group by specification."""
@@ -149,6 +176,18 @@ class RelationalQuery(BaseModel):
     - tolerant to minor differences (see provider docs)
     If True, providers should use strict, case-sensitive comparisons.
     """
+
+    @model_validator(mode="after")
+    def distinct_count_outputs(self) -> RelationalQuery:
+        outputs: dict[str, tuple[str, str]] = {}
+        for spec in self.aggregations:
+            label = spec.alias or f"{spec.agg}_{spec.field}"
+            operation = (spec.agg, spec.field)
+            previous = outputs.get(label)
+            if previous and previous != operation and "count_distinct" in (previous[0], spec.agg):
+                raise ValueError("A distinct count needs a separate output name from another measure")
+            outputs[label] = operation
+        return self
 
 
 class SchemaRequest(BaseModel):

@@ -16,6 +16,7 @@ from typing import (
     cast,
 )
 
+import numpy as np
 import pandas as pd  # type: ignore[import]
 from pandas._typing import Renamer
 from pandas.api import types as pdt
@@ -430,9 +431,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             right_df[marker] = False
             left_keys.append(marker)
             right_keys.append(marker)
+        join_type = relation.join.join_type
+        if join_type in {"right", "outer"}:
+            df = self._preserve_null_extended_integers(df)
+        if join_type in {"left", "outer"}:
+            right_df = self._preserve_null_extended_integers(right_df)
         merged = df.merge(
             right_df,
-            how=relation.join.join_type,
+            how=join_type,
             left_on=left_keys,
             right_on=right_keys,
             suffixes=("", f"_{right_entity}"),
@@ -440,6 +446,16 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         merged = merged.drop(columns=[marker], errors="ignore")
         merged = merged.drop(columns=[col for col in merged.columns if col.endswith("__merge_key")], errors="ignore")
         return merged
+
+    @staticmethod
+    def _preserve_null_extended_integers(frame: pd.DataFrame) -> pd.DataFrame:
+        """Use nullable integers before merge can pad wide integral columns."""
+        exact_limit = 2**53
+        nullable_types = {}
+        for label, values in frame.select_dtypes(include="integer").items():
+            if values.gt(exact_limit).any() or values.lt(-exact_limit).any():
+                nullable_types[label] = "UInt64" if pdt.is_unsigned_integer_dtype(values.dtype) else "Int64"
+        return frame.astype(nullable_types) if nullable_types else frame
 
     def _apply_select(self, df: pd.DataFrame, root_entity: str, select: List):
         if not select:
@@ -518,7 +534,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
         rows = [
             self._row_from_series(row, base_columns, req.root_entity, related_columns or None)
-            for _, row in df.iterrows()
+            for _, row in self._materialization_frame(df).iterrows()
         ]
         return QueryResult(rows=rows, meta={"relations_used": req.relations})
 
@@ -569,7 +585,10 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 agg_df = agg_df.iloc[req.offset :]
             if req.limit is not None:
                 agg_df = agg_df.iloc[: req.limit]
-            rows = [RowResult(entity=req.root_entity, data=row.to_dict()) for _, row in agg_df.iterrows()]
+            rows = [
+                RowResult(entity=req.root_entity, data=row.to_dict())
+                for _, row in self._materialization_frame(agg_df).iterrows()
+            ]
             return QueryResult(rows=rows, meta={"group_by": group_cols, "relations_used": req.relations})
 
         agg_results: Dict[str, AggregationResult] = {}
@@ -599,6 +618,23 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             alias = spec.alias or f"{spec.agg}_{spec.field}"
             agg_results[alias] = AggregationResult(key=alias, value=value)
         return QueryResult(aggregations=agg_results, meta={"relations_used": req.relations})
+
+    @staticmethod
+    def _materialization_frame(frame: pd.DataFrame) -> pd.DataFrame:
+        """Keep integers exact when Pandas builds rows with a shared numeric dtype."""
+        integer_positions = [i for i, dtype in enumerate(frame.dtypes) if pdt.is_integer_dtype(dtype)]
+        if not integer_positions or frame.empty:
+            return frame
+        row_dtype = frame.to_numpy(copy=False).dtype
+        if row_dtype.kind not in "fc":
+            return frame
+        exact_limit = 1 << (np.finfo(row_dtype).nmant + 1)
+        for position in integer_positions:
+            values = frame.iloc[:, position]
+            if values.gt(exact_limit).any() or values.lt(-exact_limit).any():
+                # Convert from the source columns, before iterrows promotes the values.
+                return frame.astype(object)
+        return frame
 
     def _row_from_series(
         self,

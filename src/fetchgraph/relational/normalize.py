@@ -1,36 +1,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, MutableMapping
 from typing import Any, Dict, Optional
 
 from .types import SelectorsDict
 
 _AGG_REGEX = re.compile(r"^(?P<agg>[a-zA-Z_][\w]*)\s*\(\s*(?P<field>[^)]+)\s*\)$")
 _DISTINCT_COLUMN = re.compile(r"(?i:distinct)\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)")
-
-def _set_list_field(
-    out: MutableMapping[str, Any],
-    key: str,
-    value: Any,
-    normalizer: Callable[[Any], Any],
-) -> None:
-    """
-    Нормализует поле, которое по контракту должно быть list.
-
-    Правило:
-      - если нормализатор вернул list -> ставим
-      - иначе -> удаляем ключ (не оставляем None и не оставляем мусор)
-
-    Это делает normalize_* "неухудшающим": не превращает отсутствующее поле в None
-    и не создаёт гарантированную ошибку list_type.
-    """
-    normalized = normalizer(value)
-    if isinstance(normalized, list):
-        out[key] = normalized
-    else:
-        out.pop(key, None)
-
 
 def normalize_relational_selectors(selectors: SelectorsDict) -> SelectorsDict:
     if not isinstance(selectors, dict):
@@ -50,22 +26,19 @@ def normalize_relational_selectors(selectors: SelectorsDict) -> SelectorsDict:
     if "select" not in normalized:
         normalized["select"] = []
 
-    _set_list_field(
-        normalized, "aggregations", normalized.get("aggregations"), _normalize_aggregations
-    )
-    _set_list_field(normalized, "group_by", normalized.get("group_by"), _normalize_group_by)
+    normalized["aggregations"] = _normalize_aggregations(normalized.get("aggregations"))
+    normalized["group_by"] = _normalize_group_by(normalized.get("group_by"))
 
     normalized_filters = _normalize_filters(normalized.get("filters"))
     normalized["filters"] = normalized_filters
 
-    normalized = _normalize_min_max_filter(normalized, normalized_filters)
 
     return normalized
 
 
 def _normalize_aggregations(value: Any) -> Any:
     if value is None:
-        return None
+        return []
     if not isinstance(value, list):
         value = [value]
     normalized: list[Any] = []
@@ -77,8 +50,11 @@ def _normalize_aggregations(value: Any) -> Any:
             if parsed:
                 agg, field_name = parsed
                 normalized.append({"field": field_name, "agg": agg, "alias": None})
+            else:
+                normalized.append(item)
             continue
         if not isinstance(item, dict):
+            normalized.append(item)
             continue
         entry = dict(item)
         if not entry.get("agg"):
@@ -88,8 +64,7 @@ def _normalize_aggregations(value: Any) -> Any:
                 agg, field_name = parsed
                 entry.setdefault("agg", agg)
                 entry["field"] = field_name
-        if (entry.get("field") and entry.get("agg")) or "is_distinct" in entry:
-            normalized.append(entry)
+        normalized.append(entry)
     return normalized
 
 
@@ -149,34 +124,6 @@ def _normalize_comparison_filter(value: Any) -> Any:
     return normalized
 
 
-def _normalize_min_max_filter(selectors: SelectorsDict, filters: Any) -> SelectorsDict:
-    if not isinstance(filters, dict):
-        return selectors
-    if filters.get("type") != "comparison":
-        return selectors
-    op = filters.get("op")
-    if not isinstance(op, str):
-        return selectors
-    op_lower = op.lower()
-    if op_lower not in {"min", "max"}:
-        return selectors
-    if "value" in filters and filters.get("value") is not None:
-        return selectors
-    field = filters.get("field")
-    if not isinstance(field, str) or not field.strip():
-        return selectors
-    raw_aggregations = selectors.get("aggregations")
-    if isinstance(raw_aggregations, list):
-        aggregations = list(raw_aggregations)
-    elif raw_aggregations is None:
-        aggregations = []
-    else:
-        aggregations = [raw_aggregations]
-    aggregations.append({"field": field, "agg": op_lower, "alias": f"{op_lower}_{field}"})
-    normalized = dict(selectors)
-    normalized["aggregations"] = _normalize_aggregations(aggregations)
-    normalized["filters"] = None
-    return normalized
 
 
 def _normalize_group_by(value: Any) -> Any:
@@ -186,8 +133,8 @@ def _normalize_group_by(value: Any) -> Any:
         if isinstance(value, (str, dict)):
             value = [value]
         else:
-            return []
-    normalized: list[dict[str, Any]] = []
+            return value
+    normalized: list[Any] = []
     for item in value:
         if item is None:
             continue
@@ -195,14 +142,19 @@ def _normalize_group_by(value: Any) -> Any:
             field = item.strip()
             if field:
                 normalized.append({"field": field})
+            else:
+                normalized.append(item)
             continue
         if not isinstance(item, dict):
+            normalized.append(item)
             continue
         field = item.get("field")
         if isinstance(field, str) and field.strip():
             entry = dict(item)
             entry["field"] = field.strip()
             normalized.append(entry)
+        else:
+            normalized.append(item)
     return normalized
 
 
@@ -225,6 +177,10 @@ def _normalize_logical_filter(value: Dict[str, Any]) -> Dict[str, Any]:
         normalized["op"] = op.lower()
     clauses = normalized.get("clauses")
     if isinstance(clauses, list):
+        if normalized.get("op") != "and" and any(isinstance(clause, list) for clause in clauses):
+            # Bare nested lists use implicit AND. Flattening them under OR
+            # would change grouping rather than repair representation.
+            return normalized
         normalized["clauses"] = [
             _normalize_comparison_filter(c) for c in _flatten_filter_clauses(clauses)
         ]

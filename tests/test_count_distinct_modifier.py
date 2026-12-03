@@ -155,7 +155,7 @@ def test_ambiguous_aggregate_alias_filter_is_rejected(provider):
 
 
 def test_aggregate_filter_does_not_infer_a_numeric_operand(provider):
-    with pytest.raises((KeyError, sqlite3.OperationalError)):
+    with pytest.raises((KeyError, ValueError, sqlite3.OperationalError)):
         fetch(provider, {"field": "member", "agg": "count", "alias": "people"},
               group_by=[{"field": "team"}], filters={"field": "people", "op": "=", "value": "3"})
 

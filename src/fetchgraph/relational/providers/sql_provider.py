@@ -18,13 +18,11 @@ from ..models import (
     ComparisonFilter,
     EntityDescriptor,
     FilterClause,
-    GroupBySpec,
     LogicalFilter,
     QueryResult,
     RelationalQuery,
     RelationDescriptor,
     RowResult,
-    SelectExpr,
     SemanticClause,
     SemanticOnlyResult,
 )
@@ -493,20 +491,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         role = self._direct_operand_role(req, spec) if req.group_by else self._joined_count_role(req, spec)
         if role is None:
             return None
-        return None if self._sqlite_has_column(req.root_entity, spec.field) else role
-
-    def _sqlite_has_column(self, entity: str, field: str) -> bool:
-        # Qualified preparation honors SQLite case folding, views and columns
-        # omitted from descriptors. Propagate unrelated database errors.
-        table = self._quote_table(self._table_name(entity))
-        column = self._column_ref("t0", field)
-        try:
-            self.connection.execute(f"SELECT {column} FROM {table} AS t0 LIMIT 0").close()
-        except sqlite3.OperationalError as exc:
-            if str(exc) == f"no such column: t0.{field}":
-                return False
-            raise
-        return True
+        return None if spec.field in self._declared_columns(req.root_entity) else role
 
     def _sqlite_has_unary_function(self, name: str) -> bool:
         # Preparation resolves the function without invoking a host callback.
@@ -548,7 +533,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             short = g.repeated_qualifier_field()
             if short is not None and isinstance(self.connection, sqlite3.Connection):
                 physical = index.by_key[ent].entity if ent != req.root_entity and ent in index.by_key else ent
-                if not self._sqlite_has_column(physical, fld):
+                if fld not in self._declared_columns(physical):
                     fld = short
             col_ref = self._column_ref(bound_alias, fld)
             alias = self._select_alias(ent, fld, req.root_entity)
@@ -562,7 +547,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
                 factors = spec.product_fields() if isinstance(self.connection, sqlite3.Connection) else None
                 known_entity = ent == req.root_entity or ent in index.by_key or ent in index.by_entity
                 physical = index.by_key[ent].entity if ent in index.by_key else ent
-                literal_exists = factors is not None and known_entity and self._sqlite_has_column(physical, fld)
+                literal_exists = factors is not None and known_entity and fld in self._declared_columns(physical)
                 if factors is not None and not literal_exists:
                     references = []
                     for factor in factors:
@@ -583,7 +568,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
                     col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg
                 if (spec.allows_row_count() and isinstance(self.connection, sqlite3.Connection)
-                        and not self._sqlite_has_column(req.root_entity, spec.field)):
+                        and spec.field not in self._declared_columns(req.root_entity)):
                     agg_expr = "COUNT(*)"
                 elif agg_func == "count_distinct":
                     agg_expr = f"COUNT(DISTINCT {col_ref})"
@@ -642,7 +627,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         joins, index = self._build_relations(req)
 
         row_count = self._row_count_projection(req) if isinstance(self.connection, sqlite3.Connection) else None
-        if row_count is not None and self._sqlite_has_column(req.root_entity, row_count.field):
+        if row_count is not None and row_count.field in self._declared_columns(req.root_entity):
             row_count = None
         if row_count is None and (req.group_by or req.aggregations):
             return self._handle_aggregate_query(req, joins, index)
@@ -732,7 +717,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         select_parts, group_cols = self._build_aggregations(req, index)
         group_filter = None
         if isinstance(self.connection, sqlite3.Connection) and isinstance(req.filters, ComparisonFilter):
-            if not self._sqlite_has_column(req.root_entity, req.filters.field):
+            if req.filters.field not in self._declared_columns(req.root_entity):
                 group_filter = req.aggregate_output_filter()
         count_groups = group_filter is not None and sqlite3.sqlite_version_info >= (3, 25)
         if count_groups:

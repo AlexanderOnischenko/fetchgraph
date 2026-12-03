@@ -11,6 +11,7 @@ from typing import Any, List, Optional
 from ...core.models import ProviderInfo
 from ...core.protocols import ContextProvider, SupportsDescribe
 from ..indexed_table import indexed_table
+from ..contract import RelationalQueryContract
 from ..models import (
     AggregationSpec,
     EntityDescriptor,
@@ -99,31 +100,6 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return month + "-"
         return None
 
-    def _joined_count_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
-        """Eligible alternative to a missing root operand on an explicitly joined scalar count."""
-        if (spec.agg != "count" or len(req.aggregations) != 1 or req.select or req.group_by
-                or req.semantic_clauses or req.offset or req.limit == 0):
-            return None
-        return self._direct_operand_role(req, spec)
-
-    def _direct_operand_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
-        """Candidate role for a bare operand after the adapter checks the physical root."""
-        if (not spec.field.isascii() or not spec.field.isidentifier() or len(req.relations) != 1
-                or spec.field.lower() in {"rowid", "oid", "_rowid_"}):
-            return None
-        roles = [edge for edge in self.relations if edge.name == req.relations[0]]
-        if len(roles) != 1:
-            return None
-        edge = roles[0]
-        ends = {edge.from_entity, edge.to_entity}
-        if (len(ends) != 2 or req.root_entity not in ends or edge.name == req.root_entity
-                or not edge.name.isidentifier()):
-            return None
-        peer, = ends - {req.root_entity}
-        if any(table.name == peer and any(col.name == spec.field for col in table.columns)
-               for table in self.entities):
-            return edge.name
-        return None
 
     def _row_count_projection(self, req: RelationalQuery) -> AggregationSpec | None:
         """A bare row count and plain root projections request a summary and a page.
@@ -209,14 +185,38 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             raise ValueError("Relational selectors must include 'op' field.")
 
         if op == "schema":
+            SchemaRequest.model_validate(selectors)
             return self._handle_schema()
         if op == "semantic_only":
             req = SemanticOnlyRequest.model_validate(selectors)
+            fields = self._contract().semantic_fields(req.entity, req.fields)
+            req = req.model_copy(update={"fields": fields})
             return self._handle_semantic_only(req)
         if op == "query":
             req = RelationalQuery.model_validate(selectors)
+            req = self._contract().validate_query(req)
+            for clause in req.semantic_clauses:
+                primary = getattr(self, "primary_keys", {}).get(clause.entity)
+                if primary is not None and primary not in self._declared_columns(clause.entity):
+                    raise ValueError("Semantic primary key must be a declared column")
             return self._handle_query(req)
         raise ValueError(f"Unsupported op: {op}")
+
+
+    def _contract(self) -> RelationalQueryContract:
+        return RelationalQueryContract(self.entities, self.relations)
+
+    def _declared_columns(self, entity: str) -> set[str]:
+        return self._contract()._declared_columns(entity)
+
+    def _declared_literal(self, root: str, field: str, roles: dict[str, str]) -> bool:
+        return self._contract()._declared_literal(root, field, roles)
+
+    def _joined_count_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        return self._contract()._joined_count_role(req, spec)
+
+    def _direct_operand_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        return self._contract()._direct_operand_role(req, spec)
 
     def serialize(self, obj: Any) -> str:
         """Return the LLM-facing textual form of provider outputs.
@@ -509,8 +509,9 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
                 {
                     "op": "semantic_only",
                     "entity": sem_entity,
+                    "fields": [col.name for e in self.entities if e.name == sem_entity
+                               for col in e.columns if col.semantic],
                     "query": "<поисковый запрос на естественном языке>",
-                    "mode": "filter",
                     "top_k": 30,
                 },
                 ensure_ascii=False,

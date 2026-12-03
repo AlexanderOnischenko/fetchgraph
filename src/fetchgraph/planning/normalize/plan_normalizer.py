@@ -173,9 +173,8 @@ class PlanNormalizer:
                 if after_ok:
                     decision = "use_normalized_fixed"
                     use = candidate
-                elif candidate != selectors_before:
-                    decision = "use_normalized_unvalidated"
-                    use = candidate
+                # A partial repair is not an executable replacement. Retain
+                # the original invalid input for the provider to reject.
                 rule_trace.append(
                     {
                         "stage": "normalize",

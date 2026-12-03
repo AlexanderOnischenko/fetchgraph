@@ -115,6 +115,7 @@ class CompositeRelationalProvider(RelationalDataProvider):
         if op != "query":
             return super().fetch(feature_name, selectors, **kwargs)
         req = RelationalQuery.model_validate(selectors)
+        req = self._contract().validate_query(req)
         child_choice = self._choose_child(req)
         if child_choice is None:
             return self._execute_cross_provider_query(req, feature_name, **kwargs)

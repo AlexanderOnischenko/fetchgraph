@@ -51,11 +51,11 @@ def test_grouped_count_resolves_the_same_explicitly_joined_operand(provider):
 
 
 @pytest.mark.parametrize("full", [True, False])
-def test_physical_sqlite_root_wins_despite_case_and_sparse_metadata(full):
+def test_declared_names_determine_binding_despite_extra_physical_columns(full):
     root = EntityDescriptor(name="shelf", columns=[ColumnDescriptor(name="id")])
     if full:
         root.columns.append(ColumnDescriptor(name="Qty"))
-    other = EntityDescriptor(name="box", columns=[ColumnDescriptor(name="qty")])
+    other = EntityDescriptor(name="box", columns=[ColumnDescriptor(name="qty"), ColumnDescriptor(name="shelf_id")])
     edge = RelationDescriptor(name="boxes", from_entity="shelf", to_entity="box",
                               join=RelationJoin(from_entity="shelf", from_column="id",
                                                 to_entity="box", to_column="shelf_id"))
@@ -67,7 +67,14 @@ def test_physical_sqlite_root_wins_despite_case_and_sparse_metadata(full):
         provider = SqlRelationalDataProvider("test", [root, other], [edge], db)
         def measure(field):
             return count(provider, field, root_entity="shelf", relations=["boxes"])[f"count_{field}"].value
-        assert (measure("qty"), measure("boxes.qty"), measure("rowid")) == (3, 1, 3)
+        assert (measure("qty"), measure("boxes.qty")) == (1, 1)
+        if full:
+            assert measure("Qty") == 3
+        else:
+            with pytest.raises(ValueError, match="Undeclared column"):
+                measure("Qty")
+        with pytest.raises(ValueError, match="Undeclared column"):
+            measure("rowid")
 
 
 def test_missing_peer_column_cannot_bind_a_dotted_root_column(provider):
@@ -85,5 +92,5 @@ def test_non_ascii_physical_names_keep_backend_resolution(provider):
     provider.frames["audit"]["ÄQty"] = [100, 200, 300]
     provider.frames["entry"]["Äqty"] = [7, None, None]
     provider.entities[1].columns.append(ColumnDescriptor(name="Äqty"))
-    with pytest.raises(KeyError):
+    with pytest.raises((KeyError, ValueError)):
         count(provider, "Äqty")

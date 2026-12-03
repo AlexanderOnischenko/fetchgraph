@@ -23,11 +23,10 @@ def provider(request):
         "tag": pd.DataFrame({"asset_id": [1, 1, 2], "tag": [None, "x", None]}),
         "legacy": pd.DataFrame({"k": ["a", "a"], "1": [None, 7], "*": [8, None]}),
     }
-    # Omit the literal columns from legacy's descriptor; the database remains authoritative.
     desc = [
         EntityDescriptor(
             name=name,
-            columns=[ColumnDescriptor(name=c) for c in frame if c not in {"*", "1"}],
+            columns=[ColumnDescriptor(name=c) for c in frame],
         )
         for name, frame in frames.items()
     ]

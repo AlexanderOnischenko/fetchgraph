@@ -235,3 +235,23 @@ def test_generic_dbapi_uses_the_same_declared_aggregate_bindings():
                        aggregations=[{"field": "*", "agg": "count", "alias": "metric"}],
                        filters={"field": "metric", "op": ">", "value": 1})
         assert result.rows == []
+
+
+def test_redundant_aggregate_projection_uses_the_existing_measure(provider):
+    result = fetch(provider, select=[{"expr": "SUM(entry.x)", "alias": "display_total"}],
+                   aggregations=[{"field": "x", "agg": "sum", "alias": "n"}])
+    assert result.aggregations["n"].value == 5
+
+
+@pytest.mark.parametrize("expression,operand", [
+    ("MAX(x)", "x"),
+    ("SUM(private)", "x"),
+    ("SUM(private)", "private"),
+    ("SUM(x) + 1", "x"),
+])
+def test_aggregate_projection_cannot_change_the_measure_or_bypass_column_admission(
+    provider, expression, operand
+):
+    with pytest.raises(ValueError, match="Undeclared column"):
+        fetch(provider, select=[{"expr": expression}],
+              aggregations=[{"field": operand, "agg": "sum"}])

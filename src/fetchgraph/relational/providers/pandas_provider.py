@@ -18,12 +18,10 @@ from typing import (
 
 import numpy as np
 import pandas as pd  # type: ignore[import]
-from pandas._typing import Renamer
 from pandas.api import types as pdt
 
 from ..models import (
     AggregationResult,
-    AggregationSpec,
     ComparisonFilter,
     EntityDescriptor,
     FilterClause,
@@ -38,6 +36,17 @@ from ..models import (
 )
 from ..semantic.backend import SemanticBackend
 from .base import RelationalDataProvider
+
+
+# Request operation names map to fixed reduction names. Unknown text never
+# reaches attribute lookup or pandas aggregation as a callable name.
+_PANDAS_AGGREGATE_FUNCTIONS: Dict[str, str] = {
+    "count": "count",
+    "sum": "sum",
+    "min": "min",
+    "max": "max",
+    "median": "median",
+}
 
 
 class PandasRelationalDataProvider(RelationalDataProvider):
@@ -91,7 +100,12 @@ class PandasRelationalDataProvider(RelationalDataProvider):
     def _get_frame(self, entity: str) -> pd.DataFrame:
         if entity not in self.frames:
             raise KeyError(f"No dataframe provided for entity '{entity}'")
-        return self.frames[entity]
+        frame = self.frames[entity]
+        declared = self._declared_columns(entity)
+        projected = frame.loc[:, frame.columns.isin(declared)]
+        if not projected.columns.is_unique:
+            raise ValueError("Ambiguous declared column labels in dataframe")
+        return projected
 
     def _pk_column(self, entity: str) -> Optional[str]:
         if entity in self.primary_keys:
@@ -116,6 +130,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         prefixed_alt = f"{ent}__{fld}" if ent else fld
         for candidate in (prefixed_alt, prefixed):
             if candidate in df.columns:
+                if ent not in (None, root_entity) and candidate in self._declared_columns(root_entity):
+                    raise ValueError(f"Ambiguous materialized reference: {ent}.{fld}")
                 return candidate
         raise KeyError(f"Column not found for entity '{ent or root_entity}': {fld}")
 
@@ -150,7 +166,7 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             add_entity(group.entity or entity_from_field(group.field))
 
         for agg in req.aggregations:
-            fields = (agg.field,) if agg.field in self._get_frame(req.root_entity).columns else (
+            fields = (agg.field,) if agg.field in self._declared_columns(req.root_entity) else (
                 agg.product_fields() or (agg.field,)
             )
             for field in fields:
@@ -430,8 +446,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                     right_df[entity_prefixed] = right_df[original_col_str]
                 elif ambiguous_labels is not None:
                     ambiguous_labels.add(entity_prefixed)
-        if ambiguous_labels is not None:
-            ambiguous_labels.update(df.columns.intersection(right_df.columns))
+        collisions = df.columns.intersection(right_df.columns)
+        if len(collisions):
+            raise ValueError(f"Ambiguous materialized join columns: {list(collisions)!r}")
         # Pandas normally matches missing keys to each other. SQL equality joins
         # keep each side's missing rows distinct, including for outer joins.
         marker = object()
@@ -519,13 +536,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
         df = self._apply_semantic_clauses(df, req.root_entity, req.semantic_clauses)
 
-        physical_filter = isinstance(req.filters, ComparisonFilter) and req.filters.field in df.columns
+        physical_filter = (isinstance(req.filters, ComparisonFilter)
+                           and req.filters.field in self._declared_columns(req.root_entity))
         group_filter = None if physical_filter else req.aggregate_output_filter()
         if req.filters and group_filter is None:
             df = self._apply_filters(df, req.root_entity, req.filters, case_sensitive=req.case_sensitivity)
 
         row_count = self._row_count_projection(req)
-        if row_count is not None and row_count.field in df.columns:
+        if row_count is not None and row_count.field in self._declared_columns(req.root_entity):
             row_count = None
         totals = {}
         if row_count is not None:
@@ -572,14 +590,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             return self._resolve_column(df, root, group.field, entity)
         if entity == root:
             physical = self._get_frame(root).columns
-            field = group.field if group.field in physical else short
+            field = group.field if group.field in self._declared_columns(root) else short
             if field not in physical or field not in df.columns:
                 raise KeyError(f"Missing physical group column {root}.{field}")
             return field
         if entity not in roles and list(roles.values()).count(entity) != 1:
             raise ValueError(f"Unresolved group role {entity!r}")
         physical = self._get_frame(roles.get(entity, entity)).columns
-        field = group.field if group.field in physical else short
+        field = group.field if group.field in self._declared_columns(roles.get(entity, entity)) else short
         name = f"{entity}__{field}"
         if field not in physical or name not in df.columns or (ambiguous_labels is not None and name in ambiguous_labels):
             raise KeyError(f"Missing or ambiguous group column {entity}.{field}")
@@ -593,11 +611,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             factors = spec.product_fields()
             if factors is None:
                 continue
-            try:
-                self._resolve_column(df, req.root_entity, spec.field)
+            if self._declared_literal(req.root_entity, spec.field, joined_roles):
                 continue
-            except KeyError:
-                pass
             columns = [self._resolve_column(df, req.root_entity, factor) for factor in factors]
             if not all(pdt.is_numeric_dtype(df[column].dtype) for column in columns):
                 raise ValueError("Product operands require numeric columns")
@@ -614,21 +629,17 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             agg_kwargs: Dict[str, Any] = {}
             for position, spec in enumerate(req.aggregations):
                 alias = spec.alias or f"{spec.agg}_{spec.field}"
-                if spec.allows_row_count() and spec.field not in df.columns:
+                if spec.allows_row_count() and spec.field not in self._declared_columns(req.root_entity):
                     # Group size includes nulls even when the group key is null.
                     agg_kwargs[alias] = pd.NamedAgg(column=group_cols[0], aggfunc="size")
                     continue
                 field, role = spec.field, None
                 physical = self._get_frame(req.root_entity).columns
-                if field not in physical:
+                if field not in self._declared_columns(req.root_entity):
                     role = self._direct_operand_role(req, spec)
                     if role is not None:
-                        folded = [column for column in physical if isinstance(column, str)
-                                  and column.isascii() and column.lower() == field.lower()]
-                        if len(folded) > 1 or f"{role}__{field}" in physical:
+                        if f"{role}__{field}" in physical:
                             raise ValueError(f"Ambiguous aggregate field {field!r}")
-                        if folded:
-                            field, role = folded[0], None
                 col = product_columns.get(position)
                 if col is None:
                     col = self._resolve_column(df, req.root_entity, field, role)
@@ -638,7 +649,9 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 elif spec.agg == "avg":
                     func = "mean"
                 else:
-                    func = spec.agg
+                    func = _PANDAS_AGGREGATE_FUNCTIONS.get(spec.agg)
+                    if func is None:
+                        raise ValueError(f"Unsupported aggregation operation: {spec.agg!r}")
                 agg_kwargs[alias] = pd.NamedAgg(column=col, aggfunc=func)
             if agg_kwargs:
                 agg_df = grouped.agg(**agg_kwargs)
@@ -667,21 +680,17 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         agg_results: Dict[str, AggregationResult] = {}
         for position, spec in enumerate(req.aggregations):
             alias = spec.alias or f"{spec.agg}_{spec.field}"
-            if spec.allows_row_count() and spec.field not in df.columns:
+            if spec.allows_row_count() and spec.field not in self._declared_columns(req.root_entity):
                 agg_results[alias] = AggregationResult(key=alias, value=len(df))
                 continue
             field, role = spec.field, None
-            if field not in df.columns:
+            if field not in self._declared_columns(req.root_entity):
                 role = self._joined_count_role(req, spec)
                 if role is not None:
                     physical = self._get_frame(req.root_entity).columns
-                    folded = [col for col in physical if isinstance(col, str)
-                              and col.isascii() and col.lower() == field.lower()]
-                    if len(folded) > 1 or f"{role}__{field}" in physical:
+                    if f"{role}__{field}" in physical:
                         raise ValueError(f"Ambiguous count field {field!r}")
-                    if folded:
-                        field, role = folded[0], None
-                    elif f"{role}__{field}" not in df.columns:
+                    if f"{role}__{field}" not in df.columns:
                         raise KeyError(f"Missing physical count column {role}.{field}")
             col = product_columns.get(position)
             if col is None:
@@ -694,8 +703,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 value = df[col].mean()
             elif spec.agg == "sum":
                 value = df[col].sum(min_count=1)
+            elif spec.agg == "min":
+                value = df[col].min()
+            elif spec.agg == "max":
+                value = df[col].max()
+            elif spec.agg == "median":
+                value = df[col].median()
             else:
-                value = getattr(df[col], spec.agg)()
+                raise ValueError(f"Unsupported aggregation operation: {spec.agg!r}")
             agg_results[alias] = AggregationResult(key=alias, value=value)
         return QueryResult(aggregations=agg_results, meta={"relations_used": req.relations})
 

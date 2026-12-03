@@ -267,6 +267,20 @@ def test_regression_fixtures_invalid_inputs_are_fixed_by_plan_normalizer(case: T
     if after_ok:
         return
 
+    # These old "fixed" traces were only structurally accepted by open
+    # models. They require unsupported ordering or a comparison operator;
+    # silently ignoring that intent was never an execution success.
+    rejected_traces = {
+        "0028_20260119_133538_194420_YYYY-MM._plan_trace.txt",
+        "0045_20260119_133540_822643_sum_order_items.quantity_-_._plan_trace.txt",
+        "0049_20260119_133541_393992_San_Antonio_2022-03_._plan_trace.txt",
+    }
+    if any(name in case.case_id for name in rejected_traces):
+        assert out.selectors == spec.selectors
+        with pytest.raises(ValidationError):
+            rule.validator.validate_python(out.selectors)
+        return
+
     err_before: Optional[list] = None
     err_after: Optional[list] = None
 

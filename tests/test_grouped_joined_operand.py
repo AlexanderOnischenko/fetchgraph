@@ -64,9 +64,11 @@ def test_grouped_operands_bind_to_the_already_joined_peer_with_original_output_n
         assert pd.isna(by_id[key]["units"])
 
 
-def test_undeclared_physical_root_column_keeps_precedence(provider):
+def test_undeclared_physical_root_column_cannot_shadow_a_declared_joined_operand(provider):
     result = query(provider, [{"field": "amount", "agg": "sum", "alias": "amount"}])
-    assert {row.data["id"]: row.data["amount"] for row in result.rows} == {1: 200, 2: 200, 3: 300}
+    values = {row.data["id"]: row.data["amount"] for row in result.rows}
+    assert values[1] == 15 and values[2] == 9
+    assert pd.isna(values[3])
 
 
 @pytest.mark.parametrize("field", ["items.quantity", "lines.quantity"])

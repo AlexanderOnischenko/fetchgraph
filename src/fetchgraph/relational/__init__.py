@@ -1,6 +1,8 @@
 """Relational providers and helpers."""
 
 from .models import (
+    AGGREGATION_OPERATIONS,
+    AggregationOperation,
     AggregationResult,
     AggregationSpec,
     ColumnDescriptor,
@@ -43,6 +45,8 @@ from .semantic import (
 from .types import SelectorsDict
 
 __all__ = (
+    "AGGREGATION_OPERATIONS",
+    "AggregationOperation",
     "AggregationResult",
     "AggregationSpec",
     "ColumnDescriptor",

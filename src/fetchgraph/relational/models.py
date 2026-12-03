@@ -9,9 +9,20 @@ inputs/outputs.
 """
 
 import re
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, get_args
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
+
+
+AggregationOperation = Literal["count", "count_distinct", "sum", "avg", "min", "max", "median"]
+AGGREGATION_OPERATIONS: tuple[AggregationOperation, ...] = get_args(AggregationOperation)
+ComparisonLiteral = str | int | FiniteFloat | bool | None
+
+
+class _RelationalSelector(BaseModel):
+    """Unknown request fields are errors, never silently discarded constraints."""
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class ColumnDescriptor(BaseModel):
@@ -52,7 +63,7 @@ class RelationDescriptor(BaseModel):
     semantic_hint: Optional[str] = None
 
 
-class SelectExpr(BaseModel):
+class SelectExpr(_RelationalSelector):
     """Returned expression."""
 
     expr: str
@@ -63,14 +74,19 @@ class ComparisonOp(str):
     """Symbolic comparison operator alias."""
 
 
-class ComparisonFilter(BaseModel):
+class ComparisonFilter(_RelationalSelector):
     """Basic comparison filter."""
 
     type: Literal["comparison"] = "comparison"
     entity: Optional[str] = None
     field: str
-    op: str
-    value: Any
+    op: Literal["=", "!=", ">", "<", ">=", "<=", "in", "not_in", "like", "ilike", "is_null", "is_not_null"]
+    value: ComparisonLiteral | List[ComparisonLiteral]
+
+    @field_validator("op", mode="before")
+    @classmethod
+    def canonical_operation(cls, operation: Any) -> Any:
+        return operation.strip().lower() if isinstance(operation, str) else operation
 
     @model_validator(mode="after")
     def bind_null_predicate(self) -> ComparisonFilter:
@@ -79,15 +95,20 @@ class ComparisonFilter(BaseModel):
             if self.value is not None:
                 raise ValueError("A NULL predicate does not accept a comparison value")
             self.op = op
+        elif op in {"in", "not_in"}:
+            if not isinstance(self.value, list):
+                raise ValueError("Membership requires a list of literal values")
+        elif isinstance(self.value, list):
+            raise ValueError("A scalar comparison requires one literal value")
         return self
 
 
-class LogicalFilter(BaseModel):
+class LogicalFilter(_RelationalSelector):
     """Logical combination of filters."""
 
     type: Literal["logical"] = "logical"
     op: Literal["and", "or"] = "and"
-    clauses: List["FilterClause"] = Field(default_factory=list)
+    clauses: List["FilterClause"] = Field(min_length=1)
 
 
 FilterClause = ComparisonFilter | LogicalFilter
@@ -95,7 +116,7 @@ FilterClause = ComparisonFilter | LogicalFilter
 LogicalFilter.model_rebuild()
 
 
-class SemanticClause(BaseModel):
+class SemanticClause(_RelationalSelector):
     """Semantic search clause for an entity."""
 
     entity: str
@@ -106,12 +127,28 @@ class SemanticClause(BaseModel):
     threshold: Optional[float] = None
 
 
-class AggregationSpec(BaseModel):
-    """Aggregation specification."""
+class AggregationSpec(_RelationalSelector):
+    """Aggregation specification.
+
+    ``agg`` is a closed vocabulary of operation names. It is never a SQL
+    fragment or a host function name: the planner-facing JSON Schema and the
+    runtime boundary must advertise and accept only operations implemented by
+    the relational providers.
+    """
 
     field: str
-    agg: str
+    agg: AggregationOperation
     alias: Optional[str] = None
+
+    @field_validator("agg", mode="before")
+    @classmethod
+    def require_supported_operation(cls, operation: Any) -> Any:
+        """Canonicalize case and reject anything outside the provider vocabulary."""
+        if isinstance(operation, str):
+            operation = operation.strip().lower()
+        if not isinstance(operation, str) or operation not in AGGREGATION_OPERATIONS:
+            raise ValueError(f"Unsupported aggregation operation: {operation!r}")
+        return operation
 
     def allows_row_count(self) -> bool:
         """These bare COUNT operands denote rows if no literal root column exists."""
@@ -151,7 +188,7 @@ class AggregationSpec(BaseModel):
         return spec
 
 
-class GroupBySpec(BaseModel):
+class GroupBySpec(_RelationalSelector):
     """Group by specification."""
 
     entity: Optional[str] = None
@@ -166,7 +203,7 @@ class GroupBySpec(BaseModel):
         return None
 
 
-class RelationalQuery(BaseModel):
+class RelationalQuery(_RelationalSelector):
     """Main relational query request."""
 
     op: Literal["query"] = "query"
@@ -223,13 +260,13 @@ class RelationalQuery(BaseModel):
         return clause
 
 
-class SchemaRequest(BaseModel):
+class SchemaRequest(_RelationalSelector):
     """Request schema description."""
 
     op: Literal["schema"] = "schema"
 
 
-class SemanticOnlyRequest(BaseModel):
+class SemanticOnlyRequest(_RelationalSelector):
     """Request semantic search results only."""
 
     op: Literal["semantic_only"] = "semantic_only"
@@ -297,6 +334,8 @@ RelationalResponse = SchemaResult | SemanticOnlyResult | QueryResult
 
 
 __all__ = [
+    "AGGREGATION_OPERATIONS",
+    "AggregationOperation",
     "AggregationResult",
     "AggregationSpec",
     "ColumnDescriptor",

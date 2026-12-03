@@ -422,14 +422,11 @@ def test_filters_with_logical_clause():
 
 def test_in_filter_requires_sequence_value():
     provider = _make_provider()
-    req = RelationalQuery(
-        root_entity="order",
-        relations=["order_customer"],
-        filters=ComparisonFilter(entity="order", field="id", op="in", value="123"),
-    )
-
-    with pytest.raises(TypeError, match="list or tuple"):
-        provider.fetch("demo", selectors=req.model_dump())
+    with pytest.raises(ValueError, match="Membership requires a list"):
+        provider.fetch("demo", selectors={
+            "op": "query", "root_entity": "order", "relations": ["order_customer"],
+            "filters": {"entity": "order", "field": "id", "op": "in", "value": "123"},
+        })
 
 
 def test_group_by_with_aggregations():
@@ -695,4 +692,19 @@ def test_sql_soft_string_filter_falls_back_for_non_scalar_value():
 
     assert sql == f"{column} = ?"
     assert params == [["Marketing", "marketing"]]
+
+
+@pytest.mark.parametrize("grouped", [False, True], ids=["rows", "groups"])
+def test_sqlite_offset_without_limit_preserves_the_remaining_page(grouped):
+    provider = _make_provider()
+    selectors = {"op": "query", "root_entity": "order", "limit": None}
+    if grouped:
+        selectors["group_by"] = [{"field": "status"}]
+        selectors["aggregations"] = [{"agg": "sum", "field": "total"}]
+    all_rows = provider.fetch("demo", selectors).rows
+    assert len(all_rows) > 1
+    assert provider.fetch("demo", {**selectors, "offset": 1}).rows == all_rows[1:]
+    assert provider.fetch("demo", {**selectors, "offset": len(all_rows)}).rows == []
+    assert provider.fetch("demo", {**selectors, "offset": 1, "limit": 1}).rows == all_rows[1:2]
+    assert provider.fetch("demo", {**selectors, "offset": 1, "limit": 0}).rows == []
 

@@ -1,0 +1,415 @@
+{
+  "product": "ac8684e43a490dc25657f48794e0c16eba4900ca",
+  "v4_entry": "2e04d01bf04808bf773689456177a26b88b3464b",
+  "repair_distribution": "structured-output-repair==0.4.0",
+  "runtime_alias": "default",
+  "seed": null,
+  "weight_digest": null,
+  "engineering_assessors": "gpt-6.2-astra high",
+  "case_sha256": "b7db76b26d507eaf05a774c2d43494a063d6a5991374e1319814e233f6b459fa",
+  "union_tape_sha256": "346997e5a64464001807a5f273ba2e75a3ab4967c30ce42f8da091825358ae9b",
+  "hidden_set_evaluations": 0,
+  "runs": {
+    "selected-0": {
+      "run_id": "bf054802",
+      "results_sha256": "23ce10b99a37811e6fde61be4ab89f6d48a6d0dcd0c5a7997532ab99f220a4bb",
+      "status_counts": {
+        "ok": 155,
+        "mismatch": 10,
+        "error": 28,
+        "unchecked": 7
+      },
+      "executed": 200
+    },
+    "selected-1": {
+      "run_id": "e44973b8",
+      "results_sha256": "8efd43ac4ec5162e83a5addfc0b989175e20eb84eca41de3a6a69d95a1257464",
+      "status_counts": {
+        "ok": 147,
+        "error": 45,
+        "mismatch": 5,
+        "unchecked": 3
+      },
+      "executed": 200
+    },
+    "cumulative-recovery": {
+      "run_id": "75bf2c58",
+      "results_sha256": "4ac9b90e991cb512cab0a176166c8bbd6ba5c976ae8849f0b4835cec98dc3938",
+      "status_counts": {
+        "ok": 156,
+        "mismatch": 10,
+        "error": 26,
+        "unchecked": 8
+      },
+      "executed": 200
+    },
+    "sqlite-before": {
+      "run_id": "de09a7a5",
+      "results_sha256": "8d3a8dd3967246ea9fe439f055be62b6ad6747feb8d2b3fa3bb90cb48d3c446f",
+      "status_counts": {
+        "ok": 146,
+        "error": 46,
+        "mismatch": 5,
+        "unchecked": 3
+      },
+      "executed": 200
+    },
+    "sqlite-cache-0": {
+      "run_id": "78995582",
+      "results_sha256": "b5edfdf6951d363b957ecbc5b695d7085724b448056f0bc99d247c171fd129aa",
+      "status_counts": {
+        "ok": 146,
+        "error": 46,
+        "mismatch": 5,
+        "unchecked": 3
+      },
+      "executed": 200
+    },
+    "sqlite-cache-1": {
+      "run_id": "8abe58cb",
+      "results_sha256": "dba4271e865029e81cafdd56b13c769c9fb93823e6a11fbbdd301927e7848824",
+      "status_counts": {
+        "ok": 147,
+        "error": 45,
+        "mismatch": 5,
+        "unchecked": 3
+      },
+      "executed": 200
+    },
+    "count-native": {
+      "run_id": "032fa1b7",
+      "results_sha256": "10a8ad73bcb37c706179be31287a58103e33f4969e61945c911fdf5265a29fd0",
+      "status_counts": {
+        "ok": 155,
+        "mismatch": 10,
+        "error": 28,
+        "unchecked": 7
+      },
+      "executed": 200
+    },
+    "planner-cache-0": {
+      "run_id": "62eac77f",
+      "results_sha256": "cdd7689516dd02794f1c42c8954937716c0e87b1be05234a82193edd0338a2c1",
+      "status_counts": {
+        "error": 200
+      },
+      "executed": 200
+    },
+    "planner-cache-1": {
+      "run_id": "938d34ee",
+      "results_sha256": "903196bb74ddb80f61a49f016cd162be8f38cbfebe24023e54ff3a9581c3f1d9",
+      "status_counts": {
+        "error": 200
+      },
+      "executed": 200
+    }
+  },
+  "evidence_modes": {
+    "selected-0": "default Pandas, complete exact-prompt tape",
+    "selected-1": "SQLite, tape with 17 unavailable synthesis responses",
+    "cumulative-recovery": "Pandas, opt-in, exact transport envelopes with 14 unavailable recovery responses",
+    "planner-cache-0": "ranking plus declared columns, exact-cache availability only",
+    "planner-cache-1": "ranking alone, exact-cache availability only"
+  },
+  "sqlite_final_transitions": {
+    "agg_010": "missing MEDIAN to correct final answer",
+    "qa_021": "missing MEDIAN to correct relation; matching synthesis unavailable",
+    "other_198": "identical answer, error and native grade"
+  },
+  "rank_structured_replay": {
+    "source_case_ids": 200,
+    "admitted": 183,
+    "rejected_before_fetch": 17,
+    "different_results_or_errors": 0,
+    "backends": [
+      "Pandas",
+      "SQLite"
+    ],
+    "digests": [
+      "c1be98f4b3badcfd1b4a9726dfb2d9be9ce624954694fbbf98dfc29b4b16928b",
+      "c1be98f4b3badcfd1b4a9726dfb2d9be9ce624954694fbbf98dfc29b4b16928b"
+    ]
+  },
+  "lookup_120": {
+    "lookup-final": {
+      "receipt_sha256": "ce060e2041df63f6208882061d8c9c66e66eb81a376a95d867b86053fb72bb08",
+      "counts": {
+        "pandas": {
+          "exact_cell": 119,
+          "unreached": 1
+        },
+        "sqlite": {
+          "exact_cell": 119,
+          "unreached": 1
+        },
+        "historical": {
+          "ok": 117,
+          "error": 1,
+          "mismatch": 2
+        },
+        "final": {
+          "exact": 119,
+          "unavailable": 1
+        }
+      }
+    },
+    "lookup-recovery": {
+      "receipt_sha256": "6b34a601acc23bb80ef4c80101a070e957f646acb3aec38703dd46aae2046d8c",
+      "counts": {
+        "pandas": {
+          "exact_cell": 120
+        },
+        "sqlite": {
+          "exact_cell": 120
+        },
+        "historical": {
+          "ok": 118,
+          "mismatch": 2
+        },
+        "final": {
+          "exact": 120
+        }
+      }
+    }
+  },
+  "recovery": {
+    "unavailable": [
+      "agg_032",
+      "agg_033",
+      "agg_034",
+      "prod_ext_001",
+      "prod_top_002",
+      "items_003",
+      "cust_top_004",
+      "qa_006",
+      "qa_009",
+      "qa_010",
+      "qa_011",
+      "qa_015",
+      "qa_016",
+      "qa_025"
+    ],
+    "asserted_unavailable": 7,
+    "recovered_correct_asserted": [
+      "prod_17_cat"
+    ],
+    "recovered_correct_unasserted": [
+      "qa_008"
+    ],
+    "recovered_plan_but_binding_failed": [
+      "agg_037"
+    ],
+    "pass_to_fail": []
+  },
+  "live_attempts": [
+    {
+      "study": "recovery",
+      "id": "agg_032",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T17:41:24.572020+00:00",
+          "prompt_sha256": "7b09ef92442e4032b3ab7894fd582ad8e7833a28bba3914e6a7074018e70dbcc"
+        }
+      }
+    },
+    {
+      "study": "recovery",
+      "id": "agg_037",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T17:45:44.456776+00:00",
+          "prompt_sha256": "e7b0d94b2f45f7c02c1471117a771663a219eed8b6ed7194335dd55e14a41423"
+        }
+      }
+    },
+    {
+      "study": "recovery",
+      "id": "qa_008",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T17:45:44.493156+00:00",
+          "prompt_sha256": "e9c616b03dfed338c9da44bfa14e565c3a5dde4e4b4493ccda75f6d476d4406a"
+        }
+      }
+    },
+    {
+      "study": "restored",
+      "id": "agg_032",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T18:25:30.642026+00:00",
+          "prompt_sha256": "7b09ef92442e4032b3ab7894fd582ad8e7833a28bba3914e6a7074018e70dbcc"
+        }
+      }
+    },
+    {
+      "study": "restored",
+      "id": "agg_037",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T18:14:12.863537+00:00",
+          "prompt_sha256": "e7b0d94b2f45f7c02c1471117a771663a219eed8b6ed7194335dd55e14a41423",
+          "ended": "2026-11-29T18:25:30.380139+00:00",
+          "finish": "stop",
+          "usage": {
+            "completion_tokens": 5010,
+            "prompt_tokens": 4879,
+            "total_tokens": 9889,
+            "completion_tokens_details": null,
+            "prompt_tokens_details": {
+              "audio_tokens": null,
+              "cached_tokens": 0
+            }
+          },
+          "response_sha256": "d8ebe30f89a1146e728efc3ed7175bf8aaa5dc0e16fa86f82da93520c2edf4cf"
+        }
+      }
+    },
+    {
+      "study": "restored",
+      "id": "qa_008",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T17:55:28.578893+00:00",
+          "prompt_sha256": "e9c616b03dfed338c9da44bfa14e565c3a5dde4e4b4493ccda75f6d476d4406a",
+          "ended": "2026-11-29T18:02:57.686870+00:00",
+          "finish": "stop",
+          "usage": {
+            "completion_tokens": 3562,
+            "prompt_tokens": 4886,
+            "total_tokens": 8448,
+            "completion_tokens_details": null,
+            "prompt_tokens_details": {
+              "audio_tokens": null,
+              "cached_tokens": 0
+            }
+          },
+          "response_sha256": "969f0f9aa968149714d3ce1a9d918fc6237d5d3c936ea625aaadd79981a29377"
+        },
+        "generic_synth": {
+          "start": "2026-11-29T18:02:57.744464+00:00",
+          "prompt_sha256": "e31c6584c124b8029305ef620e593839e4271d419c0ccf1f87d7b41eda510dbd",
+          "ended": "2026-11-29T18:14:12.736152+00:00",
+          "finish": "stop",
+          "usage": {
+            "completion_tokens": 2307,
+            "prompt_tokens": 507,
+            "total_tokens": 2814,
+            "completion_tokens_details": null,
+            "prompt_tokens_details": {
+              "audio_tokens": null,
+              "cached_tokens": 0
+            }
+          },
+          "response_sha256": "b0f44b6f9e8bc0fb3e4793d908cedb13fd623b9938770ef1bdd2a0ac5665f883"
+        }
+      }
+    },
+    {
+      "study": "follow-on",
+      "id": "qa_009",
+      "stages": {
+        "generic_plan": {
+          "start": "2026-11-29T18:31:45.232204+00:00",
+          "prompt_sha256": "e5e63bee70b7e6bf8d73987d8c9daab9b2412ff9cd19f9ba7b617c6ce4df842c",
+          "ended": "2026-11-29T18:33:04.733980+00:00",
+          "exception": "InternalServerError",
+          "status_code": 500
+        }
+      }
+    },
+    {
+      "study": "fresh/agg_013-control",
+      "request": "af3a69fbe12449c42cf21787257c579fb605bcdb6b4c21273ab88da5f1d7fdc9",
+      "start": 1795976941.398568,
+      "ended": 1795977021.057538,
+      "exception": "InternalServerError"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-control",
+      "request": "af3a69fbe12449c42cf21787257c579fb605bcdb6b4c21273ab88da5f1d7fdc9",
+      "start": 1795977542.378836,
+      "ended": 1795978307.242047,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 5794,
+        "prompt_tokens": 4782,
+        "total_tokens": 10576,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-824"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-control",
+      "request": "e3e1b9f68ebff83e7eef4c6c4a429757daa85157528ebe5e9a694f534a1a913b",
+      "start": 1795978307.8657331,
+      "ended": 1795979231.006458,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 6816,
+        "prompt_tokens": 526,
+        "total_tokens": 7342,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-447"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-ordered",
+      "request": "e9d378256d5155cbedc6fc9e203fa9227d26da1d69083fa46c6f055b4398e7ed",
+      "start": 1795979267.6896589,
+      "ended": 1795980051.853746,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 5182,
+        "prompt_tokens": 5065,
+        "total_tokens": 10247,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-764"
+    },
+    {
+      "study": "fresh/restored-pair/agg_013-ordered",
+      "request": "214de010f904bea44bebc27d2d0c5249096d366c88d6b34d0e6612a8d16bd3fe",
+      "start": 1795980051.9489841,
+      "ended": 1795980365.691898,
+      "finish": "stop",
+      "usage": {
+        "completion_tokens": 2210,
+        "prompt_tokens": 368,
+        "total_tokens": 2578,
+        "completion_tokens_details": null,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        }
+      },
+      "model": "qwen3.5:9b-q4_K_M",
+      "response_id": "chatcmpl-180"
+    },
+    {
+      "study": "fresh/restored-pair/prod_top_001-ordered",
+      "request": "018dff5a50f76581e3bacce918d2519ea6c46170426d30c8f0b506ebd15f60a2",
+      "start": 1795980447.497293
+    }
+  ],
+  "changed_context_acquisition": {
+    "id": "qa_012",
+    "requests": 1,
+    "response_tape_delta_sha256": "996ffdb2b160d4e1470e3ee2525ad6b0d1e26aee6c026c9cf46693e9e4d0011f"
+  }
+}

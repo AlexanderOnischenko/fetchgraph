@@ -16,13 +16,12 @@ from typing import (
     cast,
 )
 
+import numpy as np
 import pandas as pd  # type: ignore[import]
-from pandas._typing import Renamer
 from pandas.api import types as pdt
 
 from ..models import (
     AggregationResult,
-    AggregationSpec,
     ComparisonFilter,
     EntityDescriptor,
     FilterClause,
@@ -37,6 +36,17 @@ from ..models import (
 )
 from ..semantic.backend import SemanticBackend
 from .base import RelationalDataProvider
+
+
+# Request operation names map to fixed reduction names. Unknown text never
+# reaches attribute lookup or pandas aggregation as a callable name.
+_PANDAS_AGGREGATE_FUNCTIONS: Dict[str, str] = {
+    "count": "count",
+    "sum": "sum",
+    "min": "min",
+    "max": "max",
+    "median": "median",
+}
 
 
 class PandasRelationalDataProvider(RelationalDataProvider):
@@ -90,7 +100,12 @@ class PandasRelationalDataProvider(RelationalDataProvider):
     def _get_frame(self, entity: str) -> pd.DataFrame:
         if entity not in self.frames:
             raise KeyError(f"No dataframe provided for entity '{entity}'")
-        return self.frames[entity]
+        frame = self.frames[entity]
+        declared = self._declared_columns(entity)
+        projected = frame.loc[:, frame.columns.isin(declared)]
+        if not projected.columns.is_unique:
+            raise ValueError("Ambiguous declared column labels in dataframe")
+        return projected
 
     def _pk_column(self, entity: str) -> Optional[str]:
         if entity in self.primary_keys:
@@ -115,6 +130,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         prefixed_alt = f"{ent}__{fld}" if ent else fld
         for candidate in (prefixed_alt, prefixed):
             if candidate in df.columns:
+                if ent not in (None, root_entity) and candidate in self._declared_columns(root_entity):
+                    raise ValueError(f"Ambiguous materialized reference: {ent}.{fld}")
                 return candidate
         raise KeyError(f"Column not found for entity '{ent or root_entity}': {fld}")
 
@@ -149,7 +166,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             add_entity(group.entity or entity_from_field(group.field))
 
         for agg in req.aggregations:
-            add_entity(entity_from_field(agg.field))
+            fields = (agg.field,) if agg.field in self._declared_columns(req.root_entity) else (
+                agg.product_fields() or (agg.field,)
+            )
+            for field in fields:
+                add_entity(entity_from_field(field))
 
         return referenced
 
@@ -202,6 +223,11 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         *,
         case_sensitive: bool,
     ) -> pd.Series:
+        if op == "is_null":
+            return series.isna()
+        if op == "is_not_null":
+            return series.notna()
+
         is_string_series = pdt.is_string_dtype(series) or series.dtype == "object"
 
         def _is_string_like(val: Any) -> bool:
@@ -242,6 +268,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 return s.str.contains(pattern, case=False, regex=False)
 
         if op == "=":
+            if isinstance(value, int) and pdt.is_float_dtype(series):
+                return series.astype(object) == value
             return series == value
         if op == "!=":
             return series != value
@@ -279,8 +307,14 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             if isinstance(series, pd.DataFrame):
                 series = series.squeeze()
             series = cast(pd.Series, series)
-            mask = self._apply_comparison(series, clause.op, clause.value, case_sensitive=case_sensitive)
-            mask = cast(pd.Series, mask).astype(bool)
+            prefix = self._calendar_month_prefix(root_entity, clause, case_sensitive=case_sensitive)
+            if prefix is not None:
+                return df.loc[series.astype("string").str.startswith(prefix, na=False)]
+            value = clause.value
+            if pdt.is_integer_dtype(series.dtype) or pdt.is_float_dtype(series.dtype):
+                value = self._comparison_literal(root_entity, clause)
+            mask = self._apply_comparison(series, clause.op, value, case_sensitive=case_sensitive)
+            mask = cast(pd.Series, mask).fillna(False).astype(bool)
             return df.loc[mask]
         if isinstance(clause, LogicalFilter):
             if clause.op == "and":
@@ -355,7 +389,8 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         raise KeyError(f"Relation '{name}' not found")
 
     def _perform_join(
-        self, df: pd.DataFrame, relation, root_entity: str, referenced_entities: Set[str]
+        self, df: pd.DataFrame, relation, root_entity: str, referenced_entities: Set[str],
+        joined_roles: dict[str, str], ambiguous_labels: set | None,
     ) -> pd.DataFrame:
         left_entity: Optional[str] = None
         right_entity: Optional[str] = None
@@ -367,12 +402,12 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             right_entity = relation.to_entity
             left_field = relation.join.from_column
             right_field = relation.join.to_column
-        elif relation.from_entity == root_entity or any(col.startswith(f"{relation.from_entity}__") or col == relation.from_entity for col in df.columns):
+        elif relation.from_entity == root_entity or relation.from_entity in joined_roles.values():
             left_entity = relation.from_entity
             right_entity = relation.to_entity
             left_field = relation.join.from_column
             right_field = relation.join.to_column
-        elif relation.to_entity == root_entity or any(col.startswith(f"{relation.to_entity}__") or col == relation.to_entity for col in df.columns):
+        elif relation.to_entity == root_entity or relation.to_entity in joined_roles.values():
             left_entity = relation.to_entity
             right_entity = relation.from_entity
             left_field = relation.join.to_column
@@ -383,10 +418,19 @@ class PandasRelationalDataProvider(RelationalDataProvider):
         if left_entity is None or right_entity is None or left_field is None or right_field is None:
             raise ValueError(f"Relation '{relation.name}' is missing join information")
 
-        left_col = self._resolve_column(df, root_entity, left_field, left_entity)
+        right_alias = relation.name or right_entity
+        if right_alias in joined_roles:
+            raise ValueError(f"Duplicate relation key {right_alias!r}")
+        source_role = left_entity
+        if left_entity != root_entity and left_entity not in joined_roles:
+            sources = [role for role, entity in joined_roles.items() if entity == left_entity]
+            if len(sources) != 1:
+                raise ValueError(f"Ambiguous join source {left_entity!r}")
+            source_role = sources[0]
+        joined_roles[right_alias] = right_entity
+        left_col = self._resolve_column(df, root_entity, left_field, source_role)
         right_df = self._get_frame(right_entity).copy()
         right_df["__merge_key"] = right_df[right_field]
-        right_alias = relation.name or right_entity
         # Pandas' typing expects the key and value to share the same hashable type,
         # so keep the mapping generic instead of fixing the value to ``str``.
         rename_map: Dict[Hashable, Hashable] = {
@@ -400,21 +444,53 @@ class PandasRelationalDataProvider(RelationalDataProvider):
                 entity_prefixed = original_col_str.replace(f"{right_alias}__", f"{right_entity}__", 1)
                 if entity_prefixed not in df.columns and entity_prefixed not in right_df.columns:
                     right_df[entity_prefixed] = right_df[original_col_str]
+                elif ambiguous_labels is not None:
+                    ambiguous_labels.add(entity_prefixed)
+        collisions = df.columns.intersection(right_df.columns)
+        if len(collisions):
+            raise ValueError(f"Ambiguous materialized join columns: {list(collisions)!r}")
+        # Pandas normally matches missing keys to each other. SQL equality joins
+        # keep each side's missing rows distinct, including for outer joins.
+        marker = object()
+        left_keys = [left_col]
+        right_keys = ["__merge_key"]
+        if df[left_col].isna().any() and right_df["__merge_key"].isna().any():
+            df = df.copy()
+            df[marker] = df[left_col].isna()
+            right_df[marker] = False
+            left_keys.append(marker)
+            right_keys.append(marker)
+        join_type = relation.join.join_type
+        if join_type in {"right", "outer"}:
+            df = self._preserve_null_extended_integers(df)
+        if join_type in {"left", "outer"}:
+            right_df = self._preserve_null_extended_integers(right_df)
         merged = df.merge(
             right_df,
-            how=relation.join.join_type,
-            left_on=left_col,
-            right_on="__merge_key",
+            how=join_type,
+            left_on=left_keys,
+            right_on=right_keys,
             suffixes=("", f"_{right_entity}"),
         )
+        merged = merged.drop(columns=[marker], errors="ignore")
         merged = merged.drop(columns=[col for col in merged.columns if col.endswith("__merge_key")], errors="ignore")
         return merged
+
+    @staticmethod
+    def _preserve_null_extended_integers(frame: pd.DataFrame) -> pd.DataFrame:
+        """Use nullable integers before merge can pad wide integral columns."""
+        exact_limit = 2**53
+        nullable_types = {}
+        for label, values in frame.select_dtypes(include="integer").items():
+            if values.gt(exact_limit).any() or values.lt(-exact_limit).any():
+                nullable_types[label] = "UInt64" if pdt.is_unsigned_integer_dtype(values.dtype) else "Int64"
+        return frame.astype(nullable_types) if nullable_types else frame
 
     def _apply_select(self, df: pd.DataFrame, root_entity: str, select: List):
         if not select:
             return df
         cols: List[str] = []
-        alias_map: Dict[Hashable, Hashable] = {}
+        labels: List[str] = []
         for expr in select:
             if "." in expr.expr:
                 ent, fld = expr.expr.split(".", 1)
@@ -422,35 +498,60 @@ class PandasRelationalDataProvider(RelationalDataProvider):
             else:
                 col = self._resolve_column(df, root_entity, expr.expr)
             cols.append(col)
-            if expr.alias:
-                alias_map[col] = expr.alias
+            labels.append(expr.alias or col)
         selected = df[cols].copy()
-        if alias_map:
-            selected.columns = [alias_map.get(col, col) for col in selected.columns]
+        selected.columns = labels
         return selected
 
     def _handle_query(self, req: RelationalQuery):
         df = self._get_frame(req.root_entity).copy()
+        refinement = self._dependent_root_projection(req)
+        if refinement is not None:
+            key, additions = refinement
+            if df[key].isna().any() or not df[key].is_unique:
+                raise ValueError("Root projection requires a unique non-null primary key")
+            req = req.model_copy(update={"group_by": [*req.group_by, *additions]})
         base_columns = list(df.columns)
         related_columns: Dict[str, Tuple[str, str]] = {}
-        referenced_entities = self._collect_referenced_entities(req)
+        requested = self._collect_referenced_entities(req)
+        referenced_entities = set(requested)
         for rel_name in req.relations:
             relation = self._relation_by_name(rel_name)
             for ent in (relation.from_entity, relation.to_entity):
                 if ent != req.root_entity:
                     referenced_entities.add(ent)
 
+        joined_roles: dict[str, str] = {}
+        # A repeated qualifier may need a physical-name fallback after joins.
+        # Remember labels that Pandas suffixed or an entity synonym could not own.
+        ambiguous_labels = set() if any(g.repeated_qualifier_field() for g in req.group_by) else None
+        # Reserve explicit relation keys for their own columns.
+        referenced_entities.difference_update(req.relations)
         for rel_name in req.relations:
             relation = self._relation_by_name(rel_name)
-            df = self._perform_join(df, relation, req.root_entity, referenced_entities)
+            df = self._perform_join(df, relation, req.root_entity, referenced_entities, joined_roles, ambiguous_labels)
+        for entity in requested - joined_roles.keys():
+            if list(joined_roles.values()).count(entity) > 1:
+                raise ValueError(f"Ambiguous reference {entity!r}; use an explicit relation key")
 
         df = self._apply_semantic_clauses(df, req.root_entity, req.semantic_clauses)
 
-        if req.filters:
+        physical_filter = (isinstance(req.filters, ComparisonFilter)
+                           and req.filters.field in self._declared_columns(req.root_entity))
+        group_filter = None if physical_filter else req.aggregate_output_filter()
+        if req.filters and group_filter is None:
             df = self._apply_filters(df, req.root_entity, req.filters, case_sensitive=req.case_sensitivity)
 
-        if req.group_by or req.aggregations:
-            return self._aggregate(df, req)
+        row_count = self._row_count_projection(req)
+        if row_count is not None and row_count.field in self._declared_columns(req.root_entity):
+            row_count = None
+        totals = {}
+        if row_count is not None:
+            label = row_count.alias or f"{row_count.agg}_{row_count.field}"
+            totals[label] = AggregationResult(key=label, value=len(df))
+        elif req.group_by or req.aggregations:
+            return self._aggregate(df, req, joined_roles, ambiguous_labels, group_filter,
+                                   observed_groups=refinement is not None)
 
         if req.select:
             base_columns = []
@@ -477,52 +578,158 @@ class PandasRelationalDataProvider(RelationalDataProvider):
 
         rows = [
             self._row_from_series(row, base_columns, req.root_entity, related_columns or None)
-            for _, row in df.iterrows()
+            for _, row in self._materialization_frame(df).iterrows()
         ]
-        return QueryResult(rows=rows, meta={"relations_used": req.relations})
+        return QueryResult(rows=rows, aggregations=totals, meta={"relations_used": req.relations})
 
-    def _aggregate(self, df: pd.DataFrame, req: RelationalQuery):
+    def _group_column(self, df: pd.DataFrame, root: str, group: GroupBySpec, roles: dict[str, str],
+                      ambiguous_labels: set | None) -> str:
+        short = group.repeated_qualifier_field()
+        entity = group.entity
+        if short is None or entity is None:
+            return self._resolve_column(df, root, group.field, entity)
+        if entity == root:
+            physical = self._get_frame(root).columns
+            field = group.field if group.field in self._declared_columns(root) else short
+            if field not in physical or field not in df.columns:
+                raise KeyError(f"Missing physical group column {root}.{field}")
+            return field
+        if entity not in roles and list(roles.values()).count(entity) != 1:
+            raise ValueError(f"Unresolved group role {entity!r}")
+        physical = self._get_frame(roles.get(entity, entity)).columns
+        field = group.field if group.field in self._declared_columns(roles.get(entity, entity)) else short
+        name = f"{entity}__{field}"
+        if field not in physical or name not in df.columns or (ambiguous_labels is not None and name in ambiguous_labels):
+            raise KeyError(f"Missing or ambiguous group column {entity}.{field}")
+        return name
+
+    def _aggregate(self, df: pd.DataFrame, req: RelationalQuery, joined_roles: dict[str, str],
+                   ambiguous_labels: set | None, group_filter: ComparisonFilter | None = None,
+                   *, observed_groups: bool = False):
+        product_columns: dict[int, Hashable] = {}
+        for position, spec in enumerate(req.aggregations):
+            factors = spec.product_fields()
+            if factors is None:
+                continue
+            if self._declared_literal(req.root_entity, spec.field, joined_roles):
+                continue
+            columns = [self._resolve_column(df, req.root_entity, factor) for factor in factors]
+            if not all(pdt.is_numeric_dtype(df[column].dtype) for column in columns):
+                raise ValueError("Product operands require numeric columns")
+            marker = object()
+            left, right = df[columns[0]], df[columns[1]]
+            if pdt.is_integer_dtype(left.dtype) and pdt.is_integer_dtype(right.dtype):
+                # Fixed-width integer multiplication can wrap before the reduction.
+                left, right = left.astype(object), right.astype(object)
+            df[marker] = left * right
+            product_columns[position] = marker
         if req.group_by:
-            group_cols = [self._resolve_column(df, req.root_entity, g.field, g.entity) for g in req.group_by]
-            grouped = df.groupby(group_cols, dropna=False)
+            group_cols = [self._group_column(df, req.root_entity, g, joined_roles, ambiguous_labels) for g in req.group_by]
+            grouped = df.groupby(group_cols, dropna=False, observed=observed_groups)
             agg_kwargs: Dict[str, Any] = {}
-            for spec in req.aggregations:
-                col = self._resolve_column(df, req.root_entity, spec.field)
+            for position, spec in enumerate(req.aggregations):
+                alias = spec.alias or f"{spec.agg}_{spec.field}"
+                if spec.allows_row_count() and spec.field not in self._declared_columns(req.root_entity):
+                    # Group size includes nulls even when the group key is null.
+                    agg_kwargs[alias] = pd.NamedAgg(column=group_cols[0], aggfunc="size")
+                    continue
+                field, role = spec.field, None
+                physical = self._get_frame(req.root_entity).columns
+                if field not in self._declared_columns(req.root_entity):
+                    role = self._direct_operand_role(req, spec)
+                    if role is not None:
+                        if f"{role}__{field}" in physical:
+                            raise ValueError(f"Ambiguous aggregate field {field!r}")
+                col = product_columns.get(position)
+                if col is None:
+                    col = self._resolve_column(df, req.root_entity, field, role)
                 func: Any
                 if spec.agg == "count_distinct":
                     func = lambda s: s.nunique(dropna=True)
                 elif spec.agg == "avg":
                     func = "mean"
                 else:
-                    func = spec.agg
-                alias = spec.alias or f"{spec.agg}_{spec.field}"
+                    func = _PANDAS_AGGREGATE_FUNCTIONS.get(spec.agg)
+                    if func is None:
+                        raise ValueError(f"Unsupported aggregation operation: {spec.agg!r}")
                 agg_kwargs[alias] = pd.NamedAgg(column=col, aggfunc=func)
             if agg_kwargs:
-                agg_df = grouped.agg(**agg_kwargs).reset_index()
+                agg_df = grouped.agg(**agg_kwargs)
+                for alias, measure in agg_kwargs.items():
+                    if measure.aggfunc == "sum":
+                        agg_df[alias] = agg_df[alias].where(grouped[measure.column].count() > 0)
+                agg_df = agg_df.reset_index()
             else:
                 size_series = cast(pd.Series, grouped.size())
                 agg_df = size_series.reset_index(name="count")
+            if group_filter is not None:
+                agg_df = self._apply_filters(agg_df, req.root_entity, group_filter, case_sensitive=req.case_sensitivity)
+            metadata: Dict[str, Any] = {"group_by": group_cols, "relations_used": req.relations}
+            if group_filter is not None:
+                metadata["matched_groups"] = len(agg_df)
             if req.offset:
                 agg_df = agg_df.iloc[req.offset :]
             if req.limit is not None:
                 agg_df = agg_df.iloc[: req.limit]
-            rows = [RowResult(entity=req.root_entity, data=row.to_dict()) for _, row in agg_df.iterrows()]
-            return QueryResult(rows=rows, meta={"group_by": group_cols, "relations_used": req.relations})
+            rows = [
+                RowResult(entity=req.root_entity, data=row.to_dict())
+                for _, row in self._materialization_frame(agg_df).iterrows()
+            ]
+            return QueryResult(rows=rows, meta=metadata)
 
         agg_results: Dict[str, AggregationResult] = {}
-        for spec in req.aggregations:
-            col = self._resolve_column(df, req.root_entity, spec.field)
+        for position, spec in enumerate(req.aggregations):
+            alias = spec.alias or f"{spec.agg}_{spec.field}"
+            if spec.allows_row_count() and spec.field not in self._declared_columns(req.root_entity):
+                agg_results[alias] = AggregationResult(key=alias, value=len(df))
+                continue
+            field, role = spec.field, None
+            if field not in self._declared_columns(req.root_entity):
+                role = self._joined_count_role(req, spec)
+                if role is not None:
+                    physical = self._get_frame(req.root_entity).columns
+                    if f"{role}__{field}" in physical:
+                        raise ValueError(f"Ambiguous count field {field!r}")
+                    if f"{role}__{field}" not in df.columns:
+                        raise KeyError(f"Missing physical count column {role}.{field}")
+            col = product_columns.get(position)
+            if col is None:
+                col = self._resolve_column(df, req.root_entity, field, role)
             if spec.agg == "count_distinct":
                 value = df[col].nunique(dropna=True)
             elif spec.agg == "count":
                 value = df[col].count()
             elif spec.agg == "avg":
                 value = df[col].mean()
+            elif spec.agg == "sum":
+                value = df[col].sum(min_count=1)
+            elif spec.agg == "min":
+                value = df[col].min()
+            elif spec.agg == "max":
+                value = df[col].max()
+            elif spec.agg == "median":
+                value = df[col].median()
             else:
-                value = getattr(df[col], spec.agg)()
-            alias = spec.alias or f"{spec.agg}_{spec.field}"
+                raise ValueError(f"Unsupported aggregation operation: {spec.agg!r}")
             agg_results[alias] = AggregationResult(key=alias, value=value)
         return QueryResult(aggregations=agg_results, meta={"relations_used": req.relations})
+
+    @staticmethod
+    def _materialization_frame(frame: pd.DataFrame) -> pd.DataFrame:
+        """Keep integers exact when Pandas builds rows with a shared numeric dtype."""
+        integer_positions = [i for i, dtype in enumerate(frame.dtypes) if pdt.is_integer_dtype(dtype)]
+        if not integer_positions or frame.empty:
+            return frame
+        row_dtype = frame.to_numpy(copy=False).dtype
+        if row_dtype.kind not in "fc":
+            return frame
+        exact_limit = 1 << (np.finfo(row_dtype).nmant + 1)
+        for position in integer_positions:
+            values = frame.iloc[:, position]
+            if values.gt(exact_limit).any() or values.lt(-exact_limit).any():
+                # Convert from the source columns, before iterrows promotes the values.
+                return frame.astype(object)
+        return frame
 
     def _row_from_series(
         self,

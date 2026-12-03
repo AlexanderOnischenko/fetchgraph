@@ -1,0 +1,387 @@
+{
+  "cases_sha256": "b7db76b26d507eaf05a774c2d43494a063d6a5991374e1319814e233f6b459fa",
+  "csv_sha256": {
+    "customers.csv": "c5905130aa04cb12f60e6d6bb5ed03e10bec4aa32d96adbefced3a032633706e",
+    "order_items.csv": "1830cd1a36a16d4c3b6434a4dba02acaf5ca692d391e3ab13a30446cd9a91bcc",
+    "orders.csv": "ba5d4371c1aecc01be4b8104648e258907ffef6c3c83fc9fe4e9c3cd7f1100fe",
+    "products.csv": "e4badc4cb497160dce66ce12fb008fcbce3beaf9ea9da478e96d880574c7594a"
+  },
+  "eligibility": "Six previously returned unchecked development answers. All are ineligible for original or A1 asserted score. Complete requires every requested field; partial = at least one substantively correct part; wrong = returned, no correct substantive part; unavailable = no evaluable final answer or failed backend.",
+  "numeric": "Exact counts, cents for extended amounts. Means and medians accept correct conventional cent rounding (including a half-cent tie) or greater precision. Evaluate supplementary unsupported claims separately.",
+  "cases": [
+    {
+      "id": "qa_001",
+      "question": "Расскажи всё о клиенте 42: профиль (city, segment, signup_date), количество заказов, общая сумма, дата/статус/канал последнего заказа и 5 самых дорогих покупок (по line_total).",
+      "rule": "All three profile fields, count and spend, latest order date/status/channel, and the most expensive five purchased lines (or all if fewer), identifiable by product or item and amount in decreasing order.",
+      "parts": {
+        "profile": {
+          "sql": "SELECT city, segment, signup_date FROM customers WHERE customer_id=42",
+          "columns": [
+            "city",
+            "segment",
+            "signup_date"
+          ],
+          "rows": [
+            [
+              "Phoenix",
+              "consumer",
+              "2021-08-13"
+            ]
+          ]
+        },
+        "order_summary": {
+          "sql": "SELECT COUNT(*) AS orders, ROUND(SUM(order_total),2) AS spend FROM orders WHERE customer_id=42",
+          "columns": [
+            "orders",
+            "spend"
+          ],
+          "rows": [
+            [
+              2,
+              7558.93
+            ]
+          ]
+        },
+        "last_order": {
+          "sql": "SELECT order_date,status,channel FROM orders WHERE customer_id=42 AND order_date=( SELECT MAX(order_date) FROM orders WHERE customer_id=42)",
+          "columns": [
+            "order_date",
+            "status",
+            "channel"
+          ],
+          "rows": [
+            [
+              "2023-10-28",
+              "cancelled",
+              "partner"
+            ]
+          ]
+        },
+        "purchases": {
+          "sql": "SELECT i.order_item_id,i.product_id,p.name,i.line_total FROM orders o JOIN order_items i USING(order_id) JOIN products p USING(product_id) WHERE o.customer_id=42 ORDER BY i.line_total DESC, i.order_item_id LIMIT 5",
+          "columns": [
+            "order_item_id",
+            "product_id",
+            "name",
+            "line_total"
+          ],
+          "rows": [
+            [
+              463,
+              140,
+              "Product 140",
+              2195.55
+            ],
+            [
+              2113,
+              286,
+              "Product 286",
+              1959.05
+            ],
+            [
+              2115,
+              20,
+              "Product 20",
+              1883.72
+            ],
+            [
+              2114,
+              107,
+              "Product 107",
+              860.76
+            ],
+            [
+              462,
+              31,
+              "Product 31",
+              493.88
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "qa_005",
+      "question": "Сделай топ-10 товаров по количеству проданных единиц (product_id, name, category, units_sold).",
+      "rule": "Exactly ten products ranked by total quantity sold (descending). Include ID, name, category and units for each. Allow permutations within ties and any selection of the last cutoff tie.",
+      "parts": {
+        "ranked_products": {
+          "sql": "WITH sold AS (SELECT product_id,SUM(quantity) AS units_sold FROM order_items GROUP BY product_id), ranked AS (SELECT *,RANK() OVER (ORDER BY units_sold DESC) AS pos FROM sold) SELECT r.product_id,p.name,p.category,r.units_sold,r.pos FROM ranked r JOIN products p USING(product_id) WHERE r.pos <= 10 ORDER BY units_sold DESC,r.product_id",
+          "columns": [
+            "product_id",
+            "name",
+            "category",
+            "units_sold",
+            "pos"
+          ],
+          "rows": [
+            [
+              155,
+              "Product 155",
+              "books",
+              64,
+              1
+            ],
+            [
+              218,
+              "Product 218",
+              "toys",
+              54,
+              2
+            ],
+            [
+              88,
+              "Product 88",
+              "furniture",
+              52,
+              3
+            ],
+            [
+              151,
+              "Product 151",
+              "toys",
+              50,
+              4
+            ],
+            [
+              3,
+              "Product 3",
+              "books",
+              45,
+              5
+            ],
+            [
+              192,
+              "Product 192",
+              "furniture",
+              44,
+              6
+            ],
+            [
+              194,
+              "Product 194",
+              "furniture",
+              44,
+              6
+            ],
+            [
+              324,
+              "Product 324",
+              "electronics",
+              43,
+              8
+            ],
+            [
+              76,
+              "Product 76",
+              "furniture",
+              42,
+              9
+            ],
+            [
+              238,
+              "Product 238",
+              "office_supplies",
+              42,
+              9
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "qa_017",
+      "question": "Для клиента 914: найди его самый дорогой заказ и перечисли товары в этом заказе (product_id, name, category, quantity, unit_price, line_total).",
+      "rule": "Identify the winning order of customer 914. List every actual product line with ID, name, category, quantity, unit price and extended amount.",
+      "parts": {
+        "winning_order": {
+          "sql": "SELECT order_id,order_total FROM orders WHERE customer_id=914 AND order_total=( SELECT MAX(order_total) FROM orders WHERE customer_id=914)",
+          "columns": [
+            "order_id",
+            "order_total"
+          ],
+          "rows": [
+            [
+              853,
+              3032.35
+            ]
+          ]
+        },
+        "line_items": {
+          "sql": "WITH winner AS (SELECT order_id FROM orders WHERE customer_id=914 AND order_total=( SELECT MAX(order_total) FROM orders WHERE customer_id=914)) SELECT i.product_id,p.name,p.category,i.quantity,i.unit_price,i.line_total FROM winner JOIN order_items i USING(order_id) JOIN products p USING(product_id) ORDER BY i.order_item_id",
+          "columns": [
+            "product_id",
+            "name",
+            "category",
+            "quantity",
+            "unit_price",
+            "line_total"
+          ],
+          "rows": [
+            [
+              230,
+              "Product 230",
+              "office_supplies",
+              4,
+              280.2,
+              1120.8
+            ],
+            [
+              114,
+              "Product 114",
+              "furniture",
+              5,
+              371.69,
+              1858.45
+            ],
+            [
+              86,
+              "Product 86",
+              "office_supplies",
+              5,
+              10.62,
+              53.1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "qa_019",
+      "question": "Сколько заказов было в 2022 году в городе 'San Diego', и как они распределены по каналам?",
+      "rule": "State the 2022 San Diego order count and present every observed channel and its count. A complete breakdown alone supplies a derivable total, recorded separately from explicitly answering it.",
+      "parts": {
+        "order_count": {
+          "sql": "SELECT COUNT(*) AS orders FROM orders o JOIN customers c USING(customer_id) WHERE c.city='San Diego' AND o.order_date>='2022-01-01' AND o.order_date<'2023-01-01'",
+          "columns": [
+            "orders"
+          ],
+          "rows": [
+            [
+              58
+            ]
+          ]
+        },
+        "channels": {
+          "sql": "SELECT channel,COUNT(*) AS orders FROM orders o JOIN customers c USING(customer_id) WHERE c.city='San Diego' AND o.order_date>='2022-01-01' AND o.order_date<'2023-01-01' GROUP BY channel ORDER BY channel",
+          "columns": [
+            "channel",
+            "orders"
+          ],
+          "rows": [
+            [
+              "online",
+              13
+            ],
+            [
+              "partner",
+              14
+            ],
+            [
+              "phone",
+              16
+            ],
+            [
+              "retail",
+              15
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "qa_020",
+      "question": "Какая средняя сумма заказа (avg order_total) по каждому сегменту клиента (consumer/corporate/home_office)?",
+      "rule": "Associate each of the three specified customer segments with its arithmetic mean order_total over orders in that segment.",
+      "parts": {
+        "avg_by_segment": {
+          "sql": "SELECT c.segment, AVG(o.order_total) AS average FROM orders o JOIN customers c USING(customer_id) GROUP BY c.segment ORDER BY c.segment",
+          "columns": [
+            "segment",
+            "average"
+          ],
+          "rows": [
+            [
+              "consumer",
+              1874.5734304207117
+            ],
+            [
+              "corporate",
+              1899.9524495677247
+            ],
+            [
+              "home_office",
+              1878.2476453488373
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "qa_021",
+      "question": "Сравни средний чек по городам: выведи город, число заказов, avg order_total, median order_total.",
+      "rule": "For every customer city, give the number of orders plus arithmetic mean and median of the per-order totals. Any city order is acceptable.",
+      "parts": {
+        "by_city": {
+          "sql": "WITH ordered AS (SELECT c.city,o.order_total, ROW_NUMBER() OVER ( PARTITION BY c.city ORDER BY o.order_total) AS pos, COUNT(*) OVER (PARTITION BY c.city) AS n FROM orders o JOIN customers c USING(customer_id)) SELECT city, COUNT(*) AS orders, AVG(order_total) AS average, AVG(CASE WHEN pos IN ((n+1)/2,(n+2)/2) THEN order_total END) AS median FROM ordered GROUP BY city ORDER BY city",
+          "columns": [
+            "city",
+            "orders",
+            "average",
+            "median"
+          ],
+          "rows": [
+            [
+              "Chicago",
+              100,
+              1752.1360999999995,
+              1480.44
+            ],
+            [
+              "Houston",
+              132,
+              2020.459924242424,
+              2061.76
+            ],
+            [
+              "Los Angeles",
+              143,
+              1976.0850349650357,
+              1911.86
+            ],
+            [
+              "New York",
+              111,
+              1869.283873873874,
+              1694.08
+            ],
+            [
+              "Philadelphia",
+              149,
+              1932.601140939597,
+              1724.98
+            ],
+            [
+              "Phoenix",
+              108,
+              1778.252685185185,
+              1639.04
+            ],
+            [
+              "San Antonio",
+              134,
+              1836.5967910447762,
+              1581.965
+            ],
+            [
+              "San Diego",
+              123,
+              1841.8378861788624,
+              1786.86
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

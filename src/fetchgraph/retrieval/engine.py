@@ -14,10 +14,16 @@ from typing import Any, Literal, overload
 import httpx
 from jsonschema import Draft202012Validator
 from pydantic import TypeAdapter
+from llm_output_repair import parse_json
+
+from fetchgraph.parsing.repair_runtime import recorder_for
 
 from fetchgraph.relational.models import RelationalQuery, SchemaRequest
+from fetchgraph.relational.contract import RelationalQueryContract
 from fetchgraph.relational.normalize import normalize_relational_selectors
 from fetchgraph.relational.schema import (
+    _build_entity_descriptors,
+    _build_relation_descriptors,
     build_pandas_provider_from_schema,
     build_sql_provider_from_schema,
 )
@@ -84,6 +90,10 @@ def closed(schema):
 
 class RetrievalEngine:
     def __init__(self, config):
+        # Fail on invalid explicit capture configuration before inference.
+        # Neither active recorder nor OFF can change during this engine's life.
+        self._plan_recorder = recorder_for("retrieval.plan")
+        self._answer_recorder = recorder_for("retrieval.answer")
         self.config = config
         self.active = 0
 
@@ -237,7 +247,9 @@ class RetrievalEngine:
             {"source": source_id, "question": question, "catalog": catalog},
         )
         try:
-            plan = json.loads(raw)
+            plan = parse_json(
+                raw, policy="safe", recorder=self._plan_recorder
+            ).value
             if set(plan) != {"context_plan"} or not isinstance(
                 plan["context_plan"], list
             ):
@@ -373,7 +385,9 @@ class RetrievalEngine:
             },
         )
         try:
-            result = json.loads(raw)
+            result = parse_json(
+                raw, policy="safe", recorder=self._answer_recorder
+            ).value
             if set(result) != {"status", "answer", "gaps"}:
                 raise ValueError()
             result["gaps"] = list(dict.fromkeys(gaps + result["gaps"]))
@@ -503,60 +517,11 @@ class RetrievalEngine:
             raise ValueError("Semantic backend unavailable")
         if selectors["op"] == "schema":
             return
-        entities = {
-            e.name: {c.name for c in e.columns} for e in source["_schema"].entities
-        }
-        root = selectors["root_entity"]
-        if root not in entities or not set(selectors.get("relations", [])) <= {
-            r.name for r in source["_schema"].relations
-        }:
-            raise ValueError()
-
-        def field(value, entity=None):
-            parts = value.split(".")
-            ent, col = parts if len(parts) == 2 else (entity or root, value)
-            if col not in entities.get(ent, set()):
-                raise ValueError()
-
-        for item in selectors.get("select", []):
-            field(item["expr"])
-        for item in selectors.get("aggregations", []):
-            field(item["field"])
-            if item["agg"] not in {
-                "count",
-                "count_distinct",
-                "sum",
-                "min",
-                "max",
-                "avg",
-            }:
-                raise ValueError()
-        for item in selectors.get("group_by", []):
-            field(item["field"], item.get("entity"))
-
-        def filters(item):
-            if not item:
-                return
-            if item.get("type") == "logical":
-                for child in item["clauses"]:
-                    filters(child)
-            else:
-                field(item["field"], item.get("entity"))
-                if item["op"] not in {
-                    "=",
-                    "!=",
-                    ">",
-                    ">=",
-                    "<",
-                    "<=",
-                    "in",
-                    "not_in",
-                    "like",
-                    "ilike",
-                }:
-                    raise ValueError()
-
-        filters(selectors.get("filters"))
+        contract = RelationalQueryContract(
+            _build_entity_descriptors(source["_schema"]),
+            _build_relation_descriptors(source["_schema"]),
+        )
+        contract.validate_query(RelationalQuery.model_validate(selectors))
         selectors.setdefault("limit", 100)
         selectors.setdefault("offset", 0)
         if type(selectors["limit"]) is not int or not 1 <= selectors["limit"] <= 100:

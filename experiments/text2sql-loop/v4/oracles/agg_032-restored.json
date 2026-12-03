@@ -1,0 +1,17 @@
+{
+  "id": "agg_032",
+  "native_status": "error",
+  "hashes": {
+    "status.json": "2148a2c9a85939da800c63c381f4afa9b774b4ee635879f48edc4978f2c85eb2"
+  },
+  "original_assertion": false,
+  "a1_assertion": false,
+  "answer_denotation": "missing",
+  "plan_available": false,
+  "pandas": {
+    "denotation": "unreached"
+  },
+  "sqlite": {
+    "denotation": "unreached"
+  }
+}

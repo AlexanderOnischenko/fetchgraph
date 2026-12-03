@@ -2,6 +2,12 @@ from __future__ import annotations
 
 """SQL-backed relational provider that builds queries directly."""
 
+import math
+import sqlite3
+import statistics
+import threading
+import uuid
+import weakref
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, DefaultDict, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -12,18 +18,65 @@ from ..models import (
     ComparisonFilter,
     EntityDescriptor,
     FilterClause,
-    GroupBySpec,
     LogicalFilter,
     QueryResult,
     RelationalQuery,
     RelationDescriptor,
     RowResult,
-    SelectExpr,
     SemanticClause,
     SemanticOnlyResult,
 )
 from ..semantic.backend import SemanticBackend
 from .base import RelationalDataProvider
+
+
+class _SqliteMedian:
+    """One aggregate instance per SQLite group, receiving SQLite storage values."""
+
+    def __init__(self):
+        self.values: list[float] = []
+
+    def step(self, value) -> None:
+        if value is None:
+            return
+        if not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError("MEDIAN requires finite numeric values")
+        self.values.append(float(value))
+
+    def finalize(self) -> float | None:
+        if not self.values:
+            return None
+        self.values.sort()
+        middle = len(self.values) // 2
+        if len(self.values) % 2:
+            return self.values[middle]
+        # Mean of two finite values without overflowing their intermediate sum.
+        return statistics.mean(self.values[middle - 1:middle + 1])
+
+
+@dataclass(frozen=True)
+class _MedianRegistration:
+    name: str
+
+    def __call__(self) -> _SqliteMedian:
+        return _SqliteMedian()
+
+
+# sqlite3.Connection cannot be weak-referenced. SQLite owns the aggregate factory
+# until the function is replaced or the connection closes. The cache owns neither.
+_median_registrations: weakref.WeakValueDictionary[int, _MedianRegistration] = weakref.WeakValueDictionary()
+_median_install_lock = threading.Lock()
+
+# Request operation names are mapped to fixed SQL fragments. They are never
+# interpolated into the statement as caller-provided text.
+_SQL_AGGREGATE_FUNCTIONS: Dict[str, str] = {
+    "count": "COUNT",
+    "sum": "SUM",
+    "avg": "AVG",
+    "min": "MIN",
+    "max": "MAX",
+    "median": "MEDIAN",
+}
 
 
 @dataclass(frozen=True)
@@ -99,7 +152,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         )
 
     def _quote_ident(self, name: str) -> str:
-        return f'"{name}"'
+        return '"' + name.replace('"', '""') + '"'
 
     def _quote_table(self, name: str) -> str:
         if "." in name:
@@ -159,6 +212,11 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         *,
         case_sensitive: bool,
     ) -> str:
+        if op == "is_null":
+            return f"{column} IS NULL"
+        if op == "is_not_null":
+            return f"{column} IS NOT NULL"
+
         def _is_string_like(val: Any) -> bool:
             if isinstance(val, str):
                 return True
@@ -244,7 +302,13 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         if isinstance(clause, ComparisonFilter):
             ent, fld = self._resolve_field(root_entity, clause.field, clause.entity)
             col = self._column_ref(self._lookup_alias(ent, index), fld)
-            return self._build_comparison(col, clause.op, clause.value, params, case_sensitive=case_sensitive)
+            if isinstance(self.connection, sqlite3.Connection):
+                prefix = self._calendar_month_prefix(root_entity, clause, case_sensitive=case_sensitive)
+                if prefix is not None:
+                    params.append(prefix)
+                    return f"SUBSTR({col}, 1, 8) = ?"
+            value = self._comparison_literal(root_entity, clause)
+            return self._build_comparison(col, clause.op, value, params, case_sensitive=case_sensitive)
         if isinstance(clause, LogicalFilter):
             parts: List[str] = []
             for sub in clause.clauses:
@@ -421,6 +485,40 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             root_entity=req.root_entity, root_alias=root_alias, by_key=by_key, by_entity=dict(by_entity)
         )
 
+    def _count_entity(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        role = self._direct_operand_role(req, spec) if req.group_by else self._joined_count_role(req, spec)
+        if role is None:
+            return None
+        return None if spec.field in self._declared_columns(req.root_entity) else role
+
+    def _sqlite_has_unary_function(self, name: str) -> bool:
+        # Preparation resolves the function without invoking a host callback.
+        try:
+            self.connection.execute(f"SELECT {name}(NULL) LIMIT 0").close()
+        except sqlite3.OperationalError as exc:
+            if str(exc) in {f"no such function: {name}", f"wrong number of arguments to function {name}()"}:
+                return False
+            raise
+        return True
+
+    def _sqlite_median(self) -> str:
+        if self._sqlite_has_unary_function("MEDIAN"):
+            return "MEDIAN"
+        identity = id(self.connection)
+        registration = _median_registrations.get(identity)
+        if registration is not None:
+            return registration.name
+        name = f"fetchgraph_median_{uuid.uuid4().hex}"
+        while self._sqlite_has_unary_function(name):
+            name = f"fetchgraph_median_{uuid.uuid4().hex}"
+        with _median_install_lock:
+            registration = _median_registrations.get(identity)
+            if registration is None:
+                registration = _MedianRegistration(name)
+                self.connection.create_aggregate(name, 1, registration)
+                _median_registrations[identity] = registration
+        return registration.name
+
     def _build_aggregations(
         self, req: RelationalQuery, index: JoinAliasIndex
     ) -> Tuple[List[str], List[str]]:
@@ -429,22 +527,57 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         for g in req.group_by:
             ent, fld = self._resolve_field(req.root_entity, g.field, g.entity)
-            col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
+            bound_alias = self._lookup_alias(ent, index)
+            short = g.repeated_qualifier_field()
+            if short is not None:
+                physical = index.by_key[ent].entity if ent != req.root_entity and ent in index.by_key else ent
+                if fld not in self._declared_columns(physical):
+                    fld = short
+            col_ref = self._column_ref(bound_alias, fld)
             alias = self._select_alias(ent, fld, req.root_entity)
             select_parts.append(f"{col_ref} AS {self._quote_ident(alias)}")
             group_cols.append(col_ref)
 
         if req.aggregations:
             for spec in req.aggregations:
-                ent, fld = self._resolve_field(req.root_entity, spec.field, None)
-                col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
+                role = self._count_entity(req, spec)
+                ent, fld = self._resolve_field(req.root_entity, spec.field, role)
+                factors = spec.product_fields()
+                known_entity = ent == req.root_entity or ent in index.by_key or ent in index.by_entity
+                physical = index.by_key[ent].entity if ent in index.by_key else ent
+                literal_exists = factors is not None and known_entity and fld in self._declared_columns(physical)
+                if factors is not None and not literal_exists:
+                    references = []
+                    for factor in factors:
+                        entity, column = self._resolve_field(req.root_entity, factor, None)
+                        alias = self._lookup_alias(entity, index)
+                        physical_entity = index.by_key[entity].entity if entity in index.by_key else entity
+                        descriptor = next((table for table in self.entities if table.name == physical_entity), None)
+                        if descriptor is None or not any(
+                            item.name == column and item.type.lower() in {
+                                "int", "integer", "bigint", "smallint", "float", "real", "double", "numeric", "decimal"
+                            }
+                            for item in descriptor.columns
+                        ):
+                            raise ValueError("Product operands require declared numeric columns")
+                        references.append(self._column_ref(alias, column))
+                    col_ref = f"({references[0]} * {references[1]})"
+                else:
+                    col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg
-                if agg_func == "count_distinct":
+                if spec.allows_row_count() and spec.field not in self._declared_columns(req.root_entity):
+                    agg_expr = "COUNT(*)"
+                elif agg_func == "count_distinct":
                     agg_expr = f"COUNT(DISTINCT {col_ref})"
                 elif agg_func == "avg":
                     agg_expr = f"AVG({col_ref})"
+                elif agg_func == "median" and isinstance(self.connection, sqlite3.Connection):
+                    agg_expr = f"{self._sqlite_median()}({col_ref})"
                 else:
-                    agg_expr = f"{agg_func.upper()}({col_ref})"
+                    sql_function = _SQL_AGGREGATE_FUNCTIONS.get(agg_func)
+                    if sql_function is None:
+                        raise ValueError(f"Unsupported aggregation operation: {agg_func!r}")
+                    agg_expr = f"{sql_function}({col_ref})"
                 alias = spec.alias or f"{spec.agg}_{spec.field}"
                 select_parts.append(f"{agg_expr} AS {self._quote_ident(alias)}")
         elif group_cols:
@@ -452,11 +585,48 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         return select_parts, group_cols
 
+    def _pagination_clause(self, req: RelationalQuery) -> str:
+        limit = req.limit
+        if limit is None and req.offset and isinstance(self.connection, sqlite3.Connection):
+            # SQLite requires LIMIT before OFFSET. A negative limit leaves the page unbounded.
+            limit = -1
+        limit_clause = f"LIMIT {limit}" if limit is not None else ""
+        offset_clause = f"OFFSET {req.offset}" if req.offset else ""
+        return " ".join(clause for clause in (limit_clause, offset_clause) if clause)
+
     # --- core handlers ---
     def _handle_query(self, req: RelationalQuery):
+        refinement = self._dependent_root_projection(req)
+        if refinement is None or not isinstance(self.connection, sqlite3.Connection):
+            return self._handle_bound_query(req)
+        key, additions = refinement
+        snapshot = self._quote_ident(f"fetchgraph_key_{uuid.uuid4().hex}")
+        self.connection.execute(f"SAVEPOINT {snapshot}").close()
+        try:
+            table = self._quote_table(self._table_name(req.root_entity))
+            column = self._quote_ident(key)
+            cursor = self.connection.execute(
+                f"SELECT COUNT(*), COUNT({column}), COUNT(DISTINCT {column}) FROM {table}"
+            )
+            total, present, distinct = cursor.fetchone()
+            cursor.close()
+            if total != present or total != distinct:
+                raise ValueError("Root projection requires a unique non-null primary key")
+            refined = req.model_copy(update={"group_by": [*req.group_by, *additions]})
+            return self._handle_bound_query(refined)
+        except BaseException:
+            self.connection.execute(f"ROLLBACK TO {snapshot}").close()
+            raise
+        finally:
+            self.connection.execute(f"RELEASE {snapshot}").close()
+
+    def _handle_bound_query(self, req: RelationalQuery):
         joins, index = self._build_relations(req)
 
-        if req.group_by or req.aggregations:
+        row_count = self._row_count_projection(req) if isinstance(self.connection, sqlite3.Connection) else None
+        if row_count is not None and row_count.field in self._declared_columns(req.root_entity):
+            row_count = None
+        if row_count is None and (req.group_by or req.aggregations):
             return self._handle_aggregate_query(req, joins, index)
 
         related_columns: Dict[str, Tuple[str, str]] = {}
@@ -486,8 +656,6 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         order_clause = f"ORDER BY {semantic_order}" if semantic_order else ""
-        limit_clause = f"LIMIT {req.limit}" if req.limit is not None else ""
-        offset_clause = f"OFFSET {req.offset}" if req.offset else ""
 
         root_alias = self._lookup_alias(req.root_entity, index)
         sql_parts = [
@@ -502,10 +670,33 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             sql_parts.append(where_clause)
         if order_clause:
             sql_parts.append(order_clause)
-        if limit_clause:
-            sql_parts.append(limit_clause)
-        if offset_clause:
-            sql_parts.append(offset_clause)
+        if row_count is not None:
+            # A single statement preserves one snapshot for count and page,
+            # including a page beyond the end or selected cells that are all NULL.
+            source_sql = " ".join(part for part in sql_parts if part)
+            identity = uuid.uuid4().hex
+            source = self._quote_ident(f"fetchgraph_source_{identity}")
+            page = self._quote_ident(f"fetchgraph_page_{identity}")
+            marker = self._quote_ident(f"fetchgraph_present_{identity}")
+            sql = (
+                f"WITH {source} AS ({source_sql}), "
+                f"{page} AS (SELECT {source}.*, 1 AS {marker} FROM {source} {self._pagination_clause(req)}) "
+                f"SELECT {page}.*, (SELECT COUNT(*) FROM {source}) "
+                f"FROM (SELECT 1) AS seed LEFT JOIN {page} ON 1=1"
+            )
+            cursor = self.connection.cursor()
+            cursor.execute(sql, params)
+            records = cursor.fetchall()
+            rows = [
+                self._row_from_db(record[:-2], base_columns, base_columns, req.root_entity)
+                for record in records if record[-2] is not None
+            ]
+            label = row_count.alias or f"{row_count.agg}_{row_count.field}"
+            return QueryResult(
+                rows=rows, aggregations={label: AggregationResult(key=label, value=records[0][-1])},
+                meta={"relations_used": req.relations},
+            )
+        sql_parts.append(self._pagination_clause(req))
 
         sql = " ".join(part for part in sql_parts if part)
         cursor = self.connection.cursor()
@@ -521,6 +712,14 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         self, req: RelationalQuery, joins: Sequence[str], index: JoinAliasIndex
     ):
         select_parts, group_cols = self._build_aggregations(req, index)
+        group_filter = None
+        if isinstance(req.filters, ComparisonFilter):
+            if req.filters.field not in self._declared_columns(req.root_entity):
+                group_filter = req.aggregate_output_filter()
+        count_groups = (group_filter is not None and isinstance(self.connection, sqlite3.Connection)
+                        and sqlite3.sqlite_version_info >= (3, 25))
+        if count_groups:
+            select_parts.append("COUNT(*) OVER ()")
         conditions: List[str] = []
         params: List[Any] = []
 
@@ -531,7 +730,8 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         params.extend(semantic_params)
 
         filter_sql = self._build_filters(
-            req.filters, req.root_entity, index, params, case_sensitive=req.case_sensitivity
+            None if group_filter is not None else req.filters,
+            req.root_entity, index, params, case_sensitive=req.case_sensitivity
         )
         if filter_sql:
             conditions.append(filter_sql)
@@ -543,8 +743,6 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
         group_clause = f"GROUP BY {', '.join(group_cols)}" if group_cols else ""
-        limit_clause = f"LIMIT {req.limit}" if req.limit is not None else ""
-        offset_clause = f"OFFSET {req.offset}" if req.offset else ""
 
         root_alias = self._lookup_alias(req.root_entity, index)
         sql_parts = [
@@ -559,12 +757,19 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             sql_parts.append(where_clause)
         if group_clause:
             sql_parts.append(group_clause)
+        if group_filter is not None:
+            position = next(i for i, measure in enumerate(req.aggregations) if measure.alias == group_filter.field)
+            aggregate = select_parts[len(group_cols) + position].removesuffix(
+                f" AS {self._quote_ident(group_filter.field)}"
+            )
+            predicate = self._build_comparison(
+                aggregate, group_filter.op, group_filter.value,
+                params, case_sensitive=req.case_sensitivity,
+            )
+            sql_parts.append(f"HAVING {predicate}")
         if order_clause:
             sql_parts.append(order_clause)
-        if limit_clause:
-            sql_parts.append(limit_clause)
-        if offset_clause:
-            sql_parts.append(offset_clause)
+        sql_parts.append(self._pagination_clause(req))
 
         sql = " ".join(part for part in sql_parts if part)
         cursor = self.connection.cursor()
@@ -572,10 +777,17 @@ class SqlRelationalDataProvider(RelationalDataProvider):
 
         if group_cols:
             columns = [desc[0] for desc in cursor.description]
+            records = cursor.fetchall()
+            metadata: Dict[str, Any] = {"group_by": group_cols, "relations_used": req.relations}
+            if count_groups:
+                columns = columns[:-1]
+                if records:
+                    metadata["matched_groups"] = records[0][-1]
+                records = [row[:-1] for row in records]
             rows = [
-                RowResult(entity=req.root_entity, data=dict(zip(columns, row))) for row in cursor.fetchall()
+                RowResult(entity=req.root_entity, data=dict(zip(columns, row))) for row in records
             ]
-            return QueryResult(rows=rows, meta={"group_by": group_cols, "relations_used": req.relations})
+            return QueryResult(rows=rows, meta=metadata)
 
         row = cursor.fetchone()
         agg_results: Dict[str, AggregationResult] = {}

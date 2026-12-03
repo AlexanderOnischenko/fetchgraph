@@ -1,0 +1,78 @@
+{
+  "case_id": "prod_17_cat",
+  "archived_first_attempt": {
+    "finish": "length",
+    "model": "qwen3.5:9b-q4_K_M",
+    "usage": {
+      "completion_tokens": 11601,
+      "prompt_tokens": 4783,
+      "total_tokens": 16384,
+      "completion_tokens_details": null,
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 0
+      }
+    },
+    "cache_key": "chat:a33022a71b5f72fea2eb283410cef3366e7be3ea3e16321301e2ce1c645879d0",
+    "content_length": 0,
+    "other_nonempty_message_fields": [
+      "reasoning"
+    ]
+  },
+  "bounded_length_probe": {
+    "cache_key": "chat:66343d6bc93bfc70a49f027578e3e865ac1a79d6f8c671772e66b8148eba5f99",
+    "max_tokens": 16384,
+    "prompt_sha256": "b597f894a14916c3de22c09e46581a8a8a3ba63d45bd9544ecfffc5bc045daec",
+    "started": "2026-11-29T17:09:41.745657+00:00",
+    "proxy_cache": "MISS",
+    "client_envelope_returned": false,
+    "cached_completion_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cached_usage": {
+      "completion_tokens": 11601,
+      "prompt_tokens": 4783,
+      "total_tokens": 16384,
+      "completion_tokens_details": null,
+      "prompt_tokens_details": {
+        "audio_tokens": null,
+        "cached_tokens": 0
+      }
+    },
+    "cached_finish": "length",
+    "reasoning_present": true,
+    "tool_call_count": 0,
+    "cached_content_length": 0
+  },
+  "native_outcome": {
+    "case": "prod_17_cat",
+    "grade": "error",
+    "correct_cell": false,
+    "correct_answer": false
+  },
+  "synthesis": [],
+  "total_observed_proxy_requests": 1,
+  "client_outcome": {
+    "reason": "request_timeout",
+    "native_duration_ms": 1200847,
+    "client_retries": 0
+  },
+  "late_cache_observation": {
+    "same_request_cached": true,
+    "checked_at": "2026-11-29T17:31:30.938957+00:00",
+    "key": "chat:66343d6bc93bfc70a49f027578e3e865ac1a79d6f8c671772e66b8148eba5f99"
+  },
+  "archived_recovery_check": {
+    "case": "prod_17_cat",
+    "archived_policy": "v2 one diagnostic replan, physical schema and JSON-object format",
+    "native_grade": "ok",
+    "correct_cell": true,
+    "exact_answer": true,
+    "new_requests": 0,
+    "late_length_response_accepted": false
+  },
+  "archived_recovery_coverage": {
+    "cohort": 17,
+    "found": [
+      "prod_17_cat"
+    ]
+  }
+}

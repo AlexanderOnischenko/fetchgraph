@@ -1,0 +1,28 @@
+{
+  "fixed": {
+    "product_revision": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+    "product_wheel_sha256": "8ccfec6904c88c12c6b9448085030be2d798b46254ecf77e006065a2ee286702",
+    "repair_wheel_sha256": "2dbb4fdd150656a3e0bcc614b51ced519393f1e3139fb8f7a35b440358b5feef",
+    "repair": "0.2.2",
+    "json_repair_present": false,
+    "pip_check": "No broken requirements found.",
+    "repair_distributions": {
+      "llm-output-repair": "0.2.2"
+    },
+    "common_distributions": 81,
+    "common_lock_sha256": "beab201c2aa9d976a632e48a1a504fd049eb1319fc4b282a25320e512796ba34"
+  },
+  "incumbent": {
+    "product_revision": "ac8684e43a490dc25657f48794e0c16eba4900ca",
+    "product_wheel_sha256": "e7c9f5bbcafbadde39bbcbeeb3c8d53128436836a2e4e94e2c6124244b200a11",
+    "repair_wheel_sha256": "fd774a67fd60de3b2849cb2b9782073e0f89d835dd116085b465e9e9ac0b7cc3",
+    "repair": "0.4.0",
+    "json_repair_present": false,
+    "pip_check": "No broken requirements found.",
+    "repair_distributions": {
+      "structured-output-repair": "0.4.0"
+    },
+    "common_distributions": 81,
+    "common_lock_sha256": "beab201c2aa9d976a632e48a1a504fd049eb1319fc4b282a25320e512796ba34"
+  }
+}

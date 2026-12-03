@@ -1,0 +1,206 @@
+{
+  "entry_report": "ae17d6215d04478ce4ab47e261e3dface5d73644",
+  "product_candidate": "aca777dabf59c4e1784098f712f417877a0e9149",
+  "fixed_v2_entry": "2925ad0c16af79b03c7ba254bdf927fb48242297",
+  "previous_product": "e6ad0d279d520c1209b78c2ed3594730298fc049",
+  "release": {
+    "tag": "v0.4.0",
+    "source": "03719fd0601e58cabe379ccbd919ac082d85a125",
+    "distribution": "structured-output-repair",
+    "wheel_sha256": "fd774a67fd60de3b2849cb2b9782073e0f89d835dd116085b465e9e9ac0b7cc3",
+    "python_source_files_matching_tag": 14
+  },
+  "runtime_versions": {
+    "pandas": "2.3.3",
+    "pydantic": "2.12.5",
+    "structured-output-repair": "0.4.0"
+  },
+  "input_sha256": "b7db76b26d507eaf05a774c2d43494a063d6a5991374e1319814e233f6b459fa",
+  "tapes": {
+    "input": "9e7184a4dcfec3009d2f37b101d16f546cc7b56b2963aba3b28d07ad3045c1d9",
+    "combined": "9b4b815e9555000dc3ae1d06969d5d190b235b40485176be8c97edc7d42a8cc6"
+  },
+  "arms": {
+    "fixed_entry": {
+      "run": "fd5941c3",
+      "results_sha256": "3b0d968f45711e349d944ee2aed1e5eb39052edf73baa1f06144f2dd19d8229e",
+      "overall": {
+        "ok": 147,
+        "json_error": 25,
+        "mismatch": 9,
+        "field_error": 13,
+        "unchecked": 6
+      },
+      "asserted": {
+        "ok": 147,
+        "json_error": 17,
+        "mismatch": 9,
+        "field_error": 2
+      },
+      "A1": 149
+    },
+    "incumbent": {
+      "run": "b4bca251",
+      "results_sha256": "8202d5ba8e4a3f1749a28dd2de50d8b4feceaee294351ee07355cdfbadc9228d",
+      "overall": {
+        "ok": 148,
+        "json_error": 25,
+        "mismatch": 9,
+        "field_error": 12,
+        "unchecked": 6
+      },
+      "asserted": {
+        "ok": 148,
+        "json_error": 17,
+        "mismatch": 9,
+        "field_error": 1
+      },
+      "A1": 150
+    },
+    "candidate_tape": {
+      "run": "42891e63",
+      "results_sha256": "7cff459c4ddc1dbce9b2e216a0e11dba7b22d64f6ff6d7f1953dfd1fe7f51f3b",
+      "overall": {
+        "ok": 155,
+        "mismatch": 10,
+        "json_error": 17,
+        "field_error": 12,
+        "unchecked": 6
+      },
+      "asserted": {
+        "ok": 155,
+        "mismatch": 10,
+        "json_error": 9,
+        "field_error": 1
+      },
+      "A1": 157
+    },
+    "candidate_proxy_archive": {
+      "run": "2a839849",
+      "results_sha256": "6a214350bc9fc97574f27b7e6e80b1b909743e5c42925583df2ec513aa929319",
+      "overall": {
+        "ok": 155,
+        "mismatch": 10,
+        "json_error": 17,
+        "field_error": 12,
+        "unchecked": 6
+      },
+      "asserted": {
+        "ok": 155,
+        "mismatch": 10,
+        "json_error": 9,
+        "field_error": 1
+      },
+      "A1": 157
+    }
+  },
+  "transitions": {
+    "fixed_entry": {
+      "new": [
+        "agg_007",
+        "agg_010",
+        "agg_016",
+        "agg_018",
+        "cust_323_city",
+        "cust_722_city",
+        "cust_722_orders",
+        "geo_003"
+      ],
+      "lost": []
+    },
+    "incumbent": {
+      "new": [
+        "agg_007",
+        "agg_010",
+        "agg_016",
+        "agg_018",
+        "cust_323_city",
+        "cust_722_city",
+        "cust_722_orders"
+      ],
+      "lost": []
+    }
+  },
+  "source_modes": {
+    "planners_frozen": 200,
+    "synthesis_observations_added_from_exact_proxy_keys": 8,
+    "application_requests_attempted_by_sandboxed_synthesis_observer": 8,
+    "responses_returned_to_that_observer": 0,
+    "live_200_case_batches": 0,
+    "acquisition_attempts": 1,
+    "acquisition_provider_total_tokens": 16384
+  },
+  "auditor": {
+    "model": "gpt-6.2-astra",
+    "reasoning": "high"
+  },
+  "legacy_empty_acquisition": {
+    "cases": [
+      "agg_032",
+      "agg_033",
+      "agg_034",
+      "agg_037",
+      "cust_top_004",
+      "items_003",
+      "prod_17_cat",
+      "prod_ext_001",
+      "prod_top_002",
+      "qa_006",
+      "qa_008",
+      "qa_009",
+      "qa_010",
+      "qa_011",
+      "qa_015",
+      "qa_016",
+      "qa_025"
+    ],
+    "checked": 9,
+    "finish_reason": "length",
+    "total_tokens_each": 16384,
+    "prompt_tokens_range": [
+      4779,
+      4808
+    ],
+    "completion_tokens_range": [
+      11576,
+      11605
+    ],
+    "model": "qwen3.5:9b-q4_K_M"
+  },
+  "compatibility_owner_decision": {
+    "accepted": "release 0.4.0 verbatim labeled fenced copy",
+    "legacy_v2": [
+      18,
+      19
+    ],
+    "issued_v8": [
+      201,
+      201
+    ],
+    "legacy_fixture_changed": false
+  },
+  "verification": {
+    "pytest_fetchgraph": {
+      "passed": 666,
+      "skipped": 3
+    },
+    "pytest_upstream": {
+      "passed": 242,
+      "subtests_passed": 113
+    },
+    "open_logistics": {
+      "intents": 9,
+      "passed_backend_observations": 18,
+      "total_backend_observations": 18
+    },
+    "clean_install": {
+      "pip_check": "pass",
+      "json_repair_installed": false,
+      "legacy_distribution_installed": false
+    },
+    "fully_fresh_pairs_completed": 0,
+    "hidden_observations": 0
+  },
+  "stop": "BUDGET_EXHAUSTED",
+  "limiting_resource": "one of one scoped fresh acquisition planning attempts used"
+}

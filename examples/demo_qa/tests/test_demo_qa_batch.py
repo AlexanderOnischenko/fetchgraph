@@ -81,6 +81,37 @@ def test_fingerprint_sensitive_to_file_changes(tmp_path: Path) -> None:
     assert "files" not in first
 
 
+def test_fingerprint_prunes_root_artifacts_without_changing_included_paths(tmp_path, monkeypatch):
+    data = tmp_path / "data"
+    for name in [".runs", ".cache", "nested/.runs", "nested/.cache"]:
+        folder = data / name
+        folder.mkdir(parents=True)
+        (folder / "record").write_text(name)
+    (data / "source.csv").write_text("id\n1\n")
+    (data / "alias.csv").symlink_to(data / ".runs/record")
+    (data / "directory_alias").symlink_to(data / "nested", target_is_directory=True)
+    (data / "cycle").symlink_to(data, target_is_directory=True)
+    forbidden = {data / name for name in [".runs", ".cache", "directory_alias", "cycle"]}
+    scandir = os.scandir
+
+    def guarded_scandir(path):
+        assert Path(path) not in forbidden, f"Traversed excluded directory {path}"
+        return scandir(path)
+
+    monkeypatch.setattr(os, "scandir", guarded_scandir)
+    result = _fingerprint_dir(data, verbose=True)
+    expected = ["alias.csv", "nested/.cache/record", "nested/.runs/record", "source.csv"]
+    assert [item["path"] for item in result["files"]] == expected
+    assert result["files_count"] == len(expected)
+    assert result["bytes_total"] == sum((data / name).stat().st_size for name in expected)
+    (data / ".runs/ignored").write_text("does not change the input")
+    assert _fingerprint_dir(data, verbose=True) == result
+
+
+def test_fingerprint_missing_root_remains_empty(tmp_path):
+    assert _fingerprint_dir(tmp_path / "missing", verbose=True) == _fingerprint_dir(tmp_path, verbose=True)
+
+
 def _mk_result(case_id: str, status: str) -> RunResult:
     return RunResult(
         id=case_id,

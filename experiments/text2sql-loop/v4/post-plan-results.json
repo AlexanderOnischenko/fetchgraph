@@ -1,0 +1,30 @@
+{
+  "arms": [
+    {
+      "arm": "post-plan-0",
+      "run": "304e2af7",
+      "checked_correct": 155,
+      "matched_original_planner_requests": 200,
+      "exact_synthesis_hits": 171,
+      "receipts_sha256": "9d788b86a2d66f5fce8c8d42dbd50dd803bb16f524c8f223ed695e0b185ba350"
+    },
+    {
+      "arm": "post-plan-1",
+      "run": "a7d0ec07",
+      "checked_correct": 155,
+      "matched_original_planner_requests": 0,
+      "exact_synthesis_hits": 171,
+      "receipts_sha256": "55b6161cc1c4578cb80ca74dd975d6d09f6295a897d1d06d9024871af3bb99aa"
+    },
+    {
+      "arm": "post-plan-2",
+      "run": "10dd78e5",
+      "checked_correct": 155,
+      "matched_original_planner_requests": 0,
+      "exact_synthesis_hits": 171,
+      "receipts_sha256": "cac48ed545491c1ccf0e3389697b5bb97848793317beebe764fc679f51825a27"
+    }
+  ],
+  "unchanged_native_answers_errors_statuses": 200,
+  "raw_planner_outputs_held_fixed": true
+}

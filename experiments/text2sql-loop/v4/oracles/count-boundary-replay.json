@@ -1,0 +1,72 @@
+{
+  "case_ids": 200,
+  "unreached": 17,
+  "hashes": {
+    "control": "9ef9c5b0fd10c5ae58016fde2a3a5c6c1830dd0db291f9f6cd3097e986c77a35",
+    "candidate": "7f3fe717d3c7616a5a3818a968c1294aa67cf385bc4e38bdc3b415cd95039a58"
+  },
+  "pandas": {
+    "unchanged_result": 172,
+    "unchanged_error": 9,
+    "changes": {
+      "qa_007": {
+        "before": {
+          "error": "c9765db65507bb2578d83e8f070a3260a6940af978d146878eafaa319b32e1d1"
+        },
+        "after": {
+          "error": "3b9f3117198348f1bda45d6922072e5fb873c8a850460b98f5d099d9936b68d4"
+        }
+      },
+      "qa_014": {
+        "before": {
+          "error": "c803ffb8d93b1959e7b114c7c495b7c38eb1d0233a425addac802c60137abefe"
+        },
+        "after": {
+          "ok": "7299601dbc4dc86f70762ca5a6918a4bcad2fa6ed104dd358f2c952ef39d6f36"
+        }
+      }
+    }
+  },
+  "sqlite": {
+    "unchanged_result": 170,
+    "unchanged_error": 11,
+    "changes": {
+      "qa_007": {
+        "before": {
+          "error": "5178b27dafd5cfab30dfdfe22a9ad840226372f7f8ac8fc1c18c33b01426b6f3"
+        },
+        "after": {
+          "error": "980a007f96ddccd8691f49fe346990298a0ec82404877d2c2d658b9404b0c654"
+        }
+      },
+      "qa_014": {
+        "before": {
+          "error": "5d3f1f684dc7259011a6ce11d84fc985b64b9af820c7685da976da7edf71571e"
+        },
+        "after": {
+          "ok": "7299601dbc4dc86f70762ca5a6918a4bcad2fa6ed104dd358f2c952ef39d6f36"
+        }
+      }
+    }
+  },
+  "parent": "05a6827d3de746fa5689b4489a0d87ef279d97a2",
+  "candidate": "bd4b20cfeeb42f0be3db91b15e88c8bd1b759311",
+  "scope": "Pandas and SQLite. COUNT on exact bare * or 1 falls back to row count only when a literal operand column is absent. Other SQL drivers retain their existing behavior.",
+  "native_complete_questions_recovered": 0,
+  "candidate_verification": {
+    "new_tests_on_parent": {
+      "failed": 4,
+      "passed": 12
+    },
+    "focused_candidate": {
+      "passed": 37,
+      "skipped": 2
+    },
+    "full_candidate": {
+      "passed": 687,
+      "skipped": 3
+    },
+    "native_precommit": "passed"
+  },
+  "decision": "Isolated provider-capability candidate. No original assertion, complete narrative answer or fresh retail score is claimed."
+}

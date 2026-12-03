@@ -1,0 +1,51 @@
+{
+  "product": "05a6827d3de746fa5689b4489a0d87ef279d97a2",
+  "corpus_sha256": "b7db76b26d507eaf05a774c2d43494a063d6a5991374e1319814e233f6b459fa",
+  "union_tape_sha256": "346997e5a64464001807a5f273ba2e75a3ab4967c30ce42f8da091825358ae9b",
+  "reproduced_final_outcomes": 200,
+  "changed_cases": [
+    "qa_012"
+  ],
+  "arms": {
+    "entry": {
+      "run": "2a839849",
+      "results_sha256": "6a214350bc9fc97574f27b7e6e80b1b909743e5c42925583df2ec513aa929319",
+      "native_statuses": {
+        "ok": 155,
+        "mismatch": 10,
+        "error": 29,
+        "unchecked": 6
+      }
+    },
+    "complete": {
+      "run": "0ef76066",
+      "results_sha256": "ba7afa5a449830c3ccf02dd15f8739b9e325f26788f02492fbcb92dcaf939407",
+      "native_statuses": {
+        "ok": 155,
+        "mismatch": 10,
+        "error": 28,
+        "unchecked": 7
+      }
+    },
+    "replay": {
+      "run": "b6d34a7b",
+      "results_sha256": "d407e181f06bc2826e2df4c02b7fa84a1912bc1804e08d388463d2eee9509335",
+      "native_statuses": {
+        "ok": 155,
+        "mismatch": 10,
+        "error": 28,
+        "unchecked": 7
+      }
+    }
+  },
+  "recovery_transport_replay": {
+    "cases": [
+      "cust_323_city",
+      "prod_17_cat",
+      "qa_008"
+    ],
+    "native_run": "851f6709",
+    "envelopes": 8,
+    "qa_008_final_answer_matches_oracle_receipt": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "repair_version": "0.2.2",
+  "sqlite_version": "3.37.0",
+  "cases": [
+    {
+      "id": "agg_007",
+      "oracle_value": "2024-05-31",
+      "plan": "rejected"
+    },
+    {
+      "id": "agg_010",
+      "oracle_value": 1723.77,
+      "plan": "rejected"
+    },
+    {
+      "id": "agg_016",
+      "oracle_value": 229,
+      "plan": "rejected"
+    },
+    {
+      "id": "agg_018",
+      "oracle_value": 190,
+      "plan": "rejected"
+    },
+    {
+      "id": "cust_323_city",
+      "oracle_value": "New York",
+      "plan": "rejected"
+    },
+    {
+      "id": "cust_722_city",
+      "oracle_value": "Philadelphia",
+      "plan": "rejected"
+    },
+    {
+      "id": "cust_722_orders",
+      "oracle_value": 2,
+      "plan": "rejected"
+    },
+    {
+      "id": "cust_top_002",
+      "oracle_value": 13773.57,
+      "plan": "rejected"
+    }
+  ]
+}

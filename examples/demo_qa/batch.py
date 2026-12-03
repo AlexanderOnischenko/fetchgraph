@@ -381,11 +381,16 @@ def _fingerprint_dir(data_dir: Path, *, verbose: bool = False) -> Mapping[str, o
     total_bytes = 0
     files_count = 0
     digest = hashlib.sha256()
-    for path in sorted(data_dir.rglob("*")):
+    paths: list[Path] = []
+    for child in data_dir.glob("*"):
+        if child.name in {".runs", ".cache"}:
+            continue
+        paths.append(child)
+        if child.is_dir() and not child.is_symlink():
+            paths.extend(child.rglob("*"))
+    for path in sorted(paths):
         if path.is_file():
             rel = path.relative_to(data_dir)
-            if rel.parts and rel.parts[0] in {".runs", ".cache"}:
-                continue
             stat = path.stat()
             record = {
                 "path": str(rel),
@@ -1294,6 +1299,7 @@ def handle_batch(args) -> int:
             "synth_model": llm_settings.synth_model,
             "plan_temperature": llm_settings.plan_temperature,
             "synth_temperature": llm_settings.synth_temperature,
+            "recover_empty_plan": getattr(llm_settings, "recover_empty_plan", False),
             "base_url": llm_settings.base_url or "https://api.openai.com/v1",
         },
         "enable_semantic": args.enable_semantic,

@@ -1,0 +1,69 @@
+{
+  "id": "prod_top_003",
+  "cases_sha256": "b7db76b26d507eaf05a774c2d43494a063d6a5991374e1319814e233f6b459fa",
+  "plan_sha256": "afffdf2f044764d93fb23115ed42abcf6de464050ac8257f907ffcf004515af6",
+  "cases_compared": 200,
+  "other_changed_ids": [],
+  "complete_rows_match_sql": 333,
+  "all_rows_exact": true,
+  "context_sha256": "a8621175b04e58380c880de8eecab82968e004d414237af49b92ee1fdb0ade33",
+  "expected_maximum": 64,
+  "before": "mismatch",
+  "after": "ok",
+  "final_exact": true,
+  "product": "7ca564e5814a2e6b6c547326e08914fbd4e3e1f6",
+  "source": "be4bc6e5aeea0f6b7bb6fa368d142c0ec144ad36",
+  "full_offline": {
+    "pandas": {
+      "run": "63fab813",
+      "total": 200,
+      "prior_checked_ok": 155,
+      "checked_ok": 156,
+      "changed_ids": [
+        "prod_top_003"
+      ],
+      "unchanged_answers_errors_and_grades": 199,
+      "status_counts": {
+        "ok": 156,
+        "mismatch": 9,
+        "error": 28,
+        "unchecked": 7
+      },
+      "missing_synthesis": 0,
+      "results_sha256": "7f3e539273ebbb91397e985e80e7c0bbdf1b4a51772a1a8348e0278e7a3beb95"
+    },
+    "sqlite": {
+      "run": "80b27268",
+      "total": 200,
+      "prior_checked_ok": 147,
+      "checked_ok": 148,
+      "changed_ids": [
+        "prod_top_003"
+      ],
+      "unchanged_answers_errors_and_grades": 199,
+      "status_counts": {
+        "ok": 148,
+        "error": 45,
+        "mismatch": 4,
+        "unchecked": 3
+      },
+      "missing_synthesis": 17,
+      "results_sha256": "24159a3276dc196276c522030e7c1ecbde9e673b822491805ae9145caabe9ea7"
+    }
+  },
+  "union_tape_sha256": "efda65baa1b6999e85658a7aa190938625174526711d0e75e9d1874bb1e88709",
+  "changed_prompt_sha256": "da033fa4e196501584f2087dcec871e984973fd54bfb97404d07e6feb06571b5",
+  "usage": {
+    "completion_tokens": 2776,
+    "prompt_tokens": 2592,
+    "total_tokens": 5368,
+    "completion_tokens_details": null,
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cached_tokens": 0
+    }
+  },
+  "new_synthesis_calls": 1,
+  "full_tests_passed": 721,
+  "full_tests_skipped": 3
+}

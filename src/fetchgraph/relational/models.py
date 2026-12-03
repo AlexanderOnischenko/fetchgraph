@@ -8,9 +8,21 @@ models are intentionally LLM-agnostic and rely solely on structured JSON
 inputs/outputs.
 """
 
-from typing import Any, Dict, List, Literal, Optional
+import re
+from typing import Any, Dict, List, Literal, Optional, get_args
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
+
+
+AggregationOperation = Literal["count", "count_distinct", "sum", "avg", "min", "max", "median"]
+AGGREGATION_OPERATIONS: tuple[AggregationOperation, ...] = get_args(AggregationOperation)
+ComparisonLiteral = str | int | FiniteFloat | bool | None
+
+
+class _RelationalSelector(BaseModel):
+    """Unknown request fields are errors, never silently discarded constraints."""
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class ColumnDescriptor(BaseModel):
@@ -51,7 +63,7 @@ class RelationDescriptor(BaseModel):
     semantic_hint: Optional[str] = None
 
 
-class SelectExpr(BaseModel):
+class SelectExpr(_RelationalSelector):
     """Returned expression."""
 
     expr: str
@@ -62,22 +74,41 @@ class ComparisonOp(str):
     """Symbolic comparison operator alias."""
 
 
-class ComparisonFilter(BaseModel):
+class ComparisonFilter(_RelationalSelector):
     """Basic comparison filter."""
 
     type: Literal["comparison"] = "comparison"
     entity: Optional[str] = None
     field: str
-    op: str
-    value: Any
+    op: Literal["=", "!=", ">", "<", ">=", "<=", "in", "not_in", "like", "ilike", "is_null", "is_not_null"]
+    value: ComparisonLiteral | List[ComparisonLiteral]
+
+    @field_validator("op", mode="before")
+    @classmethod
+    def canonical_operation(cls, operation: Any) -> Any:
+        return operation.strip().lower() if isinstance(operation, str) else operation
+
+    @model_validator(mode="after")
+    def bind_null_predicate(self) -> ComparisonFilter:
+        op = self.op.lower()
+        if op in {"is_null", "is_not_null"}:
+            if self.value is not None:
+                raise ValueError("A NULL predicate does not accept a comparison value")
+            self.op = op
+        elif op in {"in", "not_in"}:
+            if not isinstance(self.value, list):
+                raise ValueError("Membership requires a list of literal values")
+        elif isinstance(self.value, list):
+            raise ValueError("A scalar comparison requires one literal value")
+        return self
 
 
-class LogicalFilter(BaseModel):
+class LogicalFilter(_RelationalSelector):
     """Logical combination of filters."""
 
     type: Literal["logical"] = "logical"
     op: Literal["and", "or"] = "and"
-    clauses: List["FilterClause"] = Field(default_factory=list)
+    clauses: List["FilterClause"] = Field(min_length=1)
 
 
 FilterClause = ComparisonFilter | LogicalFilter
@@ -85,7 +116,7 @@ FilterClause = ComparisonFilter | LogicalFilter
 LogicalFilter.model_rebuild()
 
 
-class SemanticClause(BaseModel):
+class SemanticClause(_RelationalSelector):
     """Semantic search clause for an entity."""
 
     entity: str
@@ -96,23 +127,83 @@ class SemanticClause(BaseModel):
     threshold: Optional[float] = None
 
 
-class AggregationSpec(BaseModel):
-    """Aggregation specification."""
+class AggregationSpec(_RelationalSelector):
+    """Aggregation specification.
+
+    ``agg`` is a closed vocabulary of operation names. It is never a SQL
+    fragment or a host function name: the planner-facing JSON Schema and the
+    runtime boundary must advertise and accept only operations implemented by
+    the relational providers.
+    """
 
     field: str
-    agg: str
+    agg: AggregationOperation
     alias: Optional[str] = None
 
+    @field_validator("agg", mode="before")
+    @classmethod
+    def require_supported_operation(cls, operation: Any) -> Any:
+        """Canonicalize case and reject anything outside the provider vocabulary."""
+        if isinstance(operation, str):
+            operation = operation.strip().lower()
+        if not isinstance(operation, str) or operation not in AGGREGATION_OPERATIONS:
+            raise ValueError(f"Unsupported aggregation operation: {operation!r}")
+        return operation
 
-class GroupBySpec(BaseModel):
+    def allows_row_count(self) -> bool:
+        """These bare COUNT operands denote rows if no literal root column exists."""
+        return self.agg == "count" and self.field in {"*", "1"}
+
+    def product_fields(self) -> tuple[str, str] | None:
+        """Recognize exactly two column factors after literal field binding fails."""
+        identifier = r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?"
+        match = re.fullmatch(rf"\s*({identifier})\s*\*\s*({identifier})\s*", self.field)
+        return (match[1], match[2]) if match else None
+
+    @model_validator(mode="before")
+    @classmethod
+    def bind_distinct_modifier(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or "is_distinct" not in data:
+            return data
+        spec = dict(data)
+        distinct = spec.pop("is_distinct")
+        if type(distinct) is not bool or spec.keys() - {"field", "agg", "alias"}:
+            raise ValueError("is_distinct requires a boolean and a plain aggregation specification")
+        agg = spec.get("agg")
+        if not distinct:
+            if agg == "count_distinct":
+                raise ValueError("is_distinct=false conflicts with count_distinct")
+            return spec
+        if agg == "count_distinct":
+            return spec
+        if agg != "count":
+            raise ValueError("is_distinct=true is supported only on count")
+        # Lower into the existing reduction while retaining its original public output key.
+        field = spec.get("field")
+        if not isinstance(field, str) or not field:
+            raise ValueError("Distinct count requires a physical field")
+        spec["agg"] = "count_distinct"
+        if spec.get("alias") in (None, ""):
+            spec["alias"] = f"count_{field}"
+        return spec
+
+
+class GroupBySpec(_RelationalSelector):
     """Group by specification."""
 
     entity: Optional[str] = None
     field: str
     alias: Optional[str] = None
 
+    def repeated_qualifier_field(self) -> str | None:
+        """Alternative spelling to try only after checking the literal physical name."""
+        qualifier, dot, name = self.field.partition(".")
+        if dot and qualifier == self.entity and name and "." not in name:
+            return name
+        return None
 
-class RelationalQuery(BaseModel):
+
+class RelationalQuery(_RelationalSelector):
     """Main relational query request."""
 
     op: Literal["query"] = "query"
@@ -134,14 +225,48 @@ class RelationalQuery(BaseModel):
     If True, providers should use strict, case-sensitive comparisons.
     """
 
+    @model_validator(mode="after")
+    def distinct_count_outputs(self) -> RelationalQuery:
+        outputs: dict[str, tuple[str, str]] = {}
+        for spec in self.aggregations:
+            label = spec.alias or f"{spec.agg}_{spec.field}"
+            operation = (spec.agg, spec.field)
+            previous = outputs.get(label)
+            if previous and previous != operation and "count_distinct" in (previous[0], spec.agg):
+                raise ValueError("A distinct count needs a separate output name from another measure")
+            outputs[label] = operation
+        return self
 
-class SchemaRequest(BaseModel):
+    def aggregate_output_filter(self) -> ComparisonFilter | None:
+        """Bind a numeric comparison on one explicit measure after grouping.
+
+        The caller first resolves physical root columns, which retain priority.
+        Qualified and compound predicates keep their existing row-level meaning.
+        """
+        clause = self.filters
+        if not self.group_by or not isinstance(clause, ComparisonFilter):
+            return None
+        if clause.entity is not None or not clause.field.isidentifier():
+            return None
+        if clause.op not in {"=", "!=", ">", "<", ">=", "<="} or type(clause.value) not in {int, float}:
+            return None
+        labels = [measure.alias or f"{measure.agg}_{measure.field}" for measure in self.aggregations]
+        if not any(measure.alias == clause.field for measure in self.aggregations):
+            return None
+        if labels.count(clause.field) != 1:
+            raise ValueError("An aggregate filter requires a unique output name")
+        if any(clause.field in {group.field, group.alias, group.field.rsplit(".", 1)[-1]} for group in self.group_by):
+            raise ValueError("An aggregate filter conflicts with a group output")
+        return clause
+
+
+class SchemaRequest(_RelationalSelector):
     """Request schema description."""
 
     op: Literal["schema"] = "schema"
 
 
-class SemanticOnlyRequest(BaseModel):
+class SemanticOnlyRequest(_RelationalSelector):
     """Request semantic search results only."""
 
     op: Literal["semantic_only"] = "semantic_only"
@@ -209,6 +334,8 @@ RelationalResponse = SchemaResult | SemanticOnlyResult | QueryResult
 
 
 __all__ = [
+    "AGGREGATION_OPERATIONS",
+    "AggregationOperation",
     "AggregationResult",
     "AggregationSpec",
     "ColumnDescriptor",

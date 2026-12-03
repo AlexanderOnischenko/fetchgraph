@@ -2,14 +2,21 @@ from __future__ import annotations
 
 """Base relational provider abstraction."""
 
+import io
 import json
+import math
 import re
 from typing import Any, List, Optional
 
 from ...core.models import ProviderInfo
 from ...core.protocols import ContextProvider, SupportsDescribe
+from ..indexed_table import indexed_table
+from ..contract import RelationalQueryContract
 from ..models import (
+    AggregationSpec,
     EntityDescriptor,
+    ComparisonFilter,
+    GroupBySpec,
     QueryResult,
     RelationalQuery,
     RelationDescriptor,
@@ -52,6 +59,109 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
         s = re.sub(r"\s+", " ", s)
         return s
 
+    def _comparison_literal(self, root: str, clause: ComparisonFilter) -> Any:
+        """Bind an exact signed integer only for equality on a declared root integer field."""
+        text = clause.value
+        if clause.op != "=" or not isinstance(text, str):
+            return text
+        entity, field = clause.entity, clause.field
+        if entity is None and "." in field:
+            entity, field = field.split(".", 1)
+        if entity is not None and entity != root:
+            return text
+        if len(text) > 20 or not re.fullmatch(r"0|-?[1-9][0-9]*", text):
+            return text
+        descriptor = next((table for table in self.entities if table.name == root), None)
+        if descriptor is None or not any(
+            col.name == field and col.type.lower() in {"int", "integer", "bigint", "smallint"}
+            for col in descriptor.columns
+        ):
+            return text
+        value = int(text)
+        return value if -(2**63) <= value < 2**63 else text
+
+    def _calendar_month_prefix(
+        self, root: str, clause: ComparisonFilter, *, case_sensitive: bool
+    ) -> str | None:
+        """Bind a soft equality at month precision on a declared root date."""
+        value = clause.value
+        if case_sensitive or clause.op != "=" or not isinstance(value, str):
+            return None
+        month = value.strip()
+        if not re.fullmatch(r"(?!0000)[0-9]{4}-(0[1-9]|1[0-2])", month):
+            return None
+        entity, field = clause.entity, clause.field
+        if entity is None and "." in field:
+            entity, field = field.split(".", 1)
+        if entity not in (None, root):
+            return None
+        descriptor = next((table for table in self.entities if table.name == root), None)
+        if descriptor and any(col.name == field and col.type.lower() == "date" for col in descriptor.columns):
+            return month + "-"
+        return None
+
+
+    def _row_count_projection(self, req: RelationalQuery) -> AggregationSpec | None:
+        """A bare row count and plain root projections request a summary and a page.
+
+        The count covers the filtered root before pagination. Limit and offset
+        affect the returned rows only. The adapter must first rule out a literal
+        physical column named by the COUNT operand.
+        """
+        if req.group_by or req.relations or req.semantic_clauses or not req.select or len(req.aggregations) != 1:
+            return None
+        measure = req.aggregations[0]
+        if not measure.allows_row_count():
+            return None
+        table = next((table for table in self.entities if table.name == req.root_entity), None)
+        if table is None:
+            return None
+        fields = {column.name for column in table.columns}
+        labels = set()
+        for selected in req.select:
+            field = selected.expr
+            if "." in field:
+                entity, field = field.split(".", 1)
+                if entity != req.root_entity:
+                    return None
+            label = selected.alias or field
+            if not field.isidentifier() or field not in fields or label in labels:
+                return None
+            labels.add(label)
+        return measure
+
+    def _dependent_root_projection(self, req: RelationalQuery) -> tuple[str, list[GroupBySpec]] | None:
+        """Classify a grouping refinement whose adapter must prove the root PK."""
+        if len(req.group_by) != 1 or not req.select:
+            return None
+        table = next((table for table in self.entities if table.name == req.root_entity), None)
+        keys = [column.name for column in table.columns if column.role == "primary_key"] if table else []
+        if len(keys) != 1 or not keys[0].isidentifier():
+            return None
+        key = keys[0]
+        group = req.group_by[0]
+        if (group.entity not in (None, req.root_entity)
+                or group.field not in {key, f"{req.root_entity}.{key}"} or group.alias not in (None, key)):
+            return None
+        fields = {column.name for column in table.columns}
+        measures = {measure.alias or f"{measure.agg}_{measure.field}" for measure in req.aggregations}
+        additions = []
+        seen = {key}
+        for selected in req.select:
+            field = selected.expr
+            if "." in field:
+                entity, field = field.split(".", 1)
+                if entity != req.root_entity:
+                    continue
+            if field not in fields or not field.isidentifier():
+                continue
+            if selected.alias not in (None, field) or field in measures:
+                return None
+            if field not in seen:
+                additions.append(GroupBySpec(entity=req.root_entity, field=field))
+                seen.add(field)
+        return (key, additions) if additions else None
+
     # --- ContextProvider API ---
     def fetch(self, feature_name: str, selectors: Optional[SelectorsDict] = None, **kwargs) -> Any:
         """Fetch relational data according to structured JSON selectors.
@@ -75,14 +185,38 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             raise ValueError("Relational selectors must include 'op' field.")
 
         if op == "schema":
+            SchemaRequest.model_validate(selectors)
             return self._handle_schema()
         if op == "semantic_only":
             req = SemanticOnlyRequest.model_validate(selectors)
+            fields = self._contract().semantic_fields(req.entity, req.fields)
+            req = req.model_copy(update={"fields": fields})
             return self._handle_semantic_only(req)
         if op == "query":
             req = RelationalQuery.model_validate(selectors)
+            req = self._contract().validate_query(req)
+            for clause in req.semantic_clauses:
+                primary = getattr(self, "primary_keys", {}).get(clause.entity)
+                if primary is not None and primary not in self._declared_columns(clause.entity):
+                    raise ValueError("Semantic primary key must be a declared column")
             return self._handle_query(req)
         raise ValueError(f"Unsupported op: {op}")
+
+
+    def _contract(self) -> RelationalQueryContract:
+        return RelationalQueryContract(self.entities, self.relations)
+
+    def _declared_columns(self, entity: str) -> set[str]:
+        return self._contract()._declared_columns(entity)
+
+    def _declared_literal(self, root: str, field: str, roles: dict[str, str]) -> bool:
+        return self._contract()._declared_literal(root, field, roles)
+
+    def _joined_count_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        return self._contract()._joined_count_role(req, spec)
+
+    def _direct_operand_role(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
+        return self._contract()._direct_operand_role(req, spec)
 
     def serialize(self, obj: Any) -> str:
         """Return the LLM-facing textual form of provider outputs.
@@ -100,6 +234,9 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
             return "Semantic matches: " + "; ".join(parts)
         if isinstance(obj, QueryResult):
             lines: List[str] = []
+            matched = obj.meta.get("matched_groups")
+            if type(matched) is int and matched > len(obj.rows):
+                lines.append(f"Matched groups before pagination = {matched}")
             for row in obj.rows[:10]:
                 parts = [f"{k}={v}" for k, v in row.data.items()]
                 for rk, rv in row.related.items():
@@ -112,6 +249,117 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
                 lines.append(f"... trimmed {len(obj.rows) - 10} rows ...")
             return "\n".join(lines) or "(empty result)"
         return str(obj)
+
+    def serialize_complete_table(self, obj: Any, *, max_chars: int) -> str | None:
+        """Return a complete rectangular row set in the available preview space."""
+        if getattr(self.serialize, "__func__", None) is not _DEFAULT_SERIALIZE:
+            return None
+        if not isinstance(obj, QueryResult) or len(obj.rows) <= 10:
+            return None
+        first = obj.rows[0]
+        width = len(first.data)
+        # Even one-character cells require separators, row brackets and column names.
+        if not width or len(obj.rows) * (2 * width + 2) > max_chars:
+            return None
+        columns = tuple(first.data)
+        if any(type(column) is not str for column in columns):
+            return None
+        stream = io.StringIO()
+
+        def write_array(values) -> bool:
+            stream.write("[")
+            for index, value in enumerate(values):
+                if index:
+                    stream.write(",")
+                left = max_chars - stream.tell()
+                kind = type(value)
+                if left < 1 or (kind is str and len(value) > left):
+                    return False
+                if kind is int and value.bit_length() > left * 4:
+                    return False
+                if value is not None and kind not in (bool, str, int, float):
+                    return False
+                if kind is float and not math.isfinite(value):
+                    return False
+                try:
+                    cell = json.dumps(value, ensure_ascii=False, allow_nan=False)
+                    if kind is str:
+                        cell.encode("utf-8")  # reject unpaired surrogates in the LLM-bound text
+                except ValueError:
+                    return False
+                if len(cell) > left:
+                    return False
+                stream.write(cell)
+            stream.write("]")
+            return True
+
+        stream.write(f'{{"returned_rows":{len(obj.rows)},"columns":')
+        if not write_array(columns):
+            return None
+        stream.write(',"rows":[')
+        for index, row in enumerate(obj.rows):
+            if row.related or row.entity != first.entity or len(row.data) != width:
+                return None
+            if any(k != expected for k, expected in zip(row.data, columns)):
+                return None
+            if index:
+                stream.write(",")
+            if not write_array(row.data.values()):
+                return None
+        stream.write("]")
+        matched = obj.meta.get("matched_groups")
+        if type(matched) is int and matched > len(obj.rows):
+            stream.write(f',"matched_groups":{matched}')
+        if obj.aggregations:
+            stream.write(',"aggregations":[')
+            for index, (label, measure) in enumerate(obj.aggregations.items()):
+                if index:
+                    stream.write(",")
+                if not write_array((label, measure.value)):
+                    return None
+            stream.write("]")
+        stream.write("}")
+        return stream.getvalue() if stream.tell() <= max_chars else None
+
+    def serialize_indexed_table(self, obj: Any, selectors: dict, *, max_chars: int) -> str | None:
+        """Try a complete indexed representation of an explicit primary-key/measure projection."""
+        if (getattr(self.serialize, "__func__", None) is not _DEFAULT_SERIALIZE
+                or getattr(self.serialize_complete_table, "__func__", None) is not _DEFAULT_COMPLETE_TABLE
+                or not isinstance(obj, QueryResult) or not obj.rows or obj.aggregations):
+            return None
+        root = selectors.get("root_entity")
+        if (selectors.get("op") != "query" or root != obj.rows[0].entity or selectors.get("relations")
+                or selectors.get("group_by") or selectors.get("aggregations")):
+            return None
+        selected = selectors.get("select")
+        if not isinstance(selected, list) or len(selected) != 2:
+            return None
+        tables = [table for table in self.entities if table.name == root]
+        if len(tables) != 1:
+            return None
+        cols = tables[0].columns
+        primary = [col.name for col in cols if col.role == "primary_key" and col.type.lower() in {"int", "integer"}]
+        if len(primary) != 1 or sum(col.role == "primary_key" for col in cols) != 1:
+            return None
+        fields = {}
+        for projected in selected:
+            if not isinstance(projected, dict) or set(projected) - {"expr", "alias"}:
+                return None
+            expr = projected.get("expr")
+            if not isinstance(expr, str):
+                return None
+            physical = expr.removeprefix(f"{root}.")
+            matches = [col for col in cols if col.name == physical]
+            label = projected.get("alias") or physical
+            if (len(matches) != 1 or "." in physical or type(label) is not str
+                    or matches[0].type.lower() not in {"int", "integer", "float", "real", "double"}):
+                return None
+            fields[physical] = label
+        if len(fields) != 2 or primary[0] not in fields or tuple(fields.values()) != tuple(obj.rows[0].data):
+            return None
+        key = fields.pop(primary[0])
+        measure, = fields.values()
+        return indexed_table(obj, key, measure, max_chars)
 
   # --- SupportsDescribe API ---
     def describe(self) -> ProviderInfo:
@@ -261,8 +509,9 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
                 {
                     "op": "semantic_only",
                     "entity": sem_entity,
+                    "fields": [col.name for e in self.entities if e.name == sem_entity
+                               for col in e.columns if col.semantic],
                     "query": "<поисковый запрос на естественном языке>",
-                    "mode": "filter",
                     "top_k": 30,
                 },
                 ensure_ascii=False,
@@ -304,5 +553,9 @@ class RelationalDataProvider(ContextProvider, SupportsDescribe):
     def _handle_query(self, req: RelationalQuery) -> QueryResult:  # pragma: no cover - abstract
         raise NotImplementedError
 
+
+# Custom serializers own their textual projection, including any redactions.
+_DEFAULT_SERIALIZE = RelationalDataProvider.serialize
+_DEFAULT_COMPLETE_TABLE = RelationalDataProvider.serialize_complete_table
 
 __all__ = ["RelationalDataProvider"]

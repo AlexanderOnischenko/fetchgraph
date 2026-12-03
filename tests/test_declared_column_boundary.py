@@ -214,3 +214,24 @@ def test_sqlite_views_and_folded_physical_names_still_require_declared_selectors
         for field in ["private", "VALUE", "rowid"]:
             with pytest.raises(ValueError, match="Undeclared column"):
                 fetch(provider, select=[{"expr": field}])
+
+
+def test_generic_dbapi_uses_the_same_declared_aggregate_bindings():
+    with sqlite3.connect(":memory:") as db:
+        db.execute('CREATE TABLE entry (id INTEGER, x INTEGER, "*" INTEGER, "x * x" INTEGER, metric INTEGER)')
+        db.execute('INSERT INTO entry VALUES (1, 2, NULL, 100, 999)')
+
+        class Connection:
+            def cursor(self):
+                return db.cursor()
+
+        entity = EntityDescriptor(name="entry", columns=[
+            ColumnDescriptor(name=field, type="int") for field in ("id", "x")
+        ])
+        provider = SqlRelationalDataProvider("demo", [entity], [], Connection())
+        assert fetch(provider, aggregations=[{"field": "*", "agg": "count", "alias": "n"}]).aggregations["n"].value == 1
+        assert fetch(provider, aggregations=[{"field": "x * x", "agg": "sum", "alias": "n"}]).aggregations["n"].value == 4
+        result = fetch(provider, group_by=[{"field": "id"}],
+                       aggregations=[{"field": "*", "agg": "count", "alias": "metric"}],
+                       filters={"field": "metric", "op": ">", "value": 1})
+        assert result.rows == []

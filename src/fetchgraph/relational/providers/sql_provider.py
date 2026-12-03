@@ -486,8 +486,6 @@ class SqlRelationalDataProvider(RelationalDataProvider):
         )
 
     def _count_entity(self, req: RelationalQuery, spec: AggregationSpec) -> str | None:
-        if not isinstance(self.connection, sqlite3.Connection):
-            return None
         role = self._direct_operand_role(req, spec) if req.group_by else self._joined_count_role(req, spec)
         if role is None:
             return None
@@ -531,7 +529,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             ent, fld = self._resolve_field(req.root_entity, g.field, g.entity)
             bound_alias = self._lookup_alias(ent, index)
             short = g.repeated_qualifier_field()
-            if short is not None and isinstance(self.connection, sqlite3.Connection):
+            if short is not None:
                 physical = index.by_key[ent].entity if ent != req.root_entity and ent in index.by_key else ent
                 if fld not in self._declared_columns(physical):
                     fld = short
@@ -544,7 +542,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
             for spec in req.aggregations:
                 role = self._count_entity(req, spec)
                 ent, fld = self._resolve_field(req.root_entity, spec.field, role)
-                factors = spec.product_fields() if isinstance(self.connection, sqlite3.Connection) else None
+                factors = spec.product_fields()
                 known_entity = ent == req.root_entity or ent in index.by_key or ent in index.by_entity
                 physical = index.by_key[ent].entity if ent in index.by_key else ent
                 literal_exists = factors is not None and known_entity and fld in self._declared_columns(physical)
@@ -567,8 +565,7 @@ class SqlRelationalDataProvider(RelationalDataProvider):
                 else:
                     col_ref = self._column_ref(self._lookup_alias(ent, index), fld)
                 agg_func = spec.agg
-                if (spec.allows_row_count() and isinstance(self.connection, sqlite3.Connection)
-                        and spec.field not in self._declared_columns(req.root_entity)):
+                if spec.allows_row_count() and spec.field not in self._declared_columns(req.root_entity):
                     agg_expr = "COUNT(*)"
                 elif agg_func == "count_distinct":
                     agg_expr = f"COUNT(DISTINCT {col_ref})"
@@ -716,10 +713,11 @@ class SqlRelationalDataProvider(RelationalDataProvider):
     ):
         select_parts, group_cols = self._build_aggregations(req, index)
         group_filter = None
-        if isinstance(self.connection, sqlite3.Connection) and isinstance(req.filters, ComparisonFilter):
+        if isinstance(req.filters, ComparisonFilter):
             if req.filters.field not in self._declared_columns(req.root_entity):
                 group_filter = req.aggregate_output_filter()
-        count_groups = group_filter is not None and sqlite3.sqlite_version_info >= (3, 25)
+        count_groups = (group_filter is not None and isinstance(self.connection, sqlite3.Connection)
+                        and sqlite3.sqlite_version_info >= (3, 25))
         if count_groups:
             select_parts.append("COUNT(*) OVER ()")
         conditions: List[str] = []

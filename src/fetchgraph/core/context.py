@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from ..parsing.plan_parser import PlanParser
 from ..planning.normalize import PlanNormalizer
+from ..relational.providers.base import RelationalDataProvider
 from ..replay.log import EventLoggerLike
 from .models import (
     BaselineSpec,
@@ -81,10 +82,13 @@ def provider_catalog_text(providers: Dict[str, ContextProvider]) -> str:
             lines.append(f"  capabilities: {', '.join(info.capabilities)}")
         if info.typical_cost:
             lines.append(f"  typical_cost: {info.typical_cost}")
+        if isinstance(prov, RelationalDataProvider):
+            for entity in prov.entities:
+                columns = ", ".join(column.name for column in entity.columns)
+                lines.append(f"  columns {entity.name}: {columns}")
         if info.selectors_schema:
-            schema = json.dumps(info.selectors_schema, ensure_ascii=False, indent=2)
-            lines.append("  selectors_schema:")
-            lines += [f"    {ln}" for ln in schema.splitlines()]
+            schema = json.dumps(info.selectors_schema, ensure_ascii=False, separators=(",", ":"))
+            lines.append(f"  selectors_schema: {schema}")
         if info.examples:
             lines.append("  examples:")
             lines += [f"    - {ex}" for ex in info.examples]

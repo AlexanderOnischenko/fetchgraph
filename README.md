@@ -4,6 +4,23 @@
 
 > **Describe your data once. Let any agent query it.**
 
+**Text2SQL in FetchGraph 0.4** lets agents ask questions over relational data
+and receive the rows and aggregates they need as context. SQL providers perform
+filtering, joins and aggregation at the source, so even when the database is
+larger than the model's context window, the model sees only the selected evidence.
+
+The model describes the retrieval in a structured JSON plan. FetchGraph
+validates it against the configured schema and the adapter builds a parameterized
+query from supported operations. The built-in SQLite retrieval source opens the
+database read-only. Applications that supply custom connections or backends
+control their permissions and execution limits.
+
+We tested the Text2SQL pipeline on retail questions with a local, quantized
+**Qwen 3.5 9B** model. A compact model can choose the intended data and
+operations while the adapter handles query construction and execution.
+See the [release notes](https://github.com/AlexanderOnischenko/fetchgraph/releases/tag/v0.4.0)
+and [relational execution contract](docs/relational-execution-contract.md).
+
 AI agents can already call databases, APIs, vector stores, and MCP tools.
 
 The harder problem is teaching every agent what your data **means**:

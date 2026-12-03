@@ -5,12 +5,33 @@ input scope against declared metadata without consulting or opening the source.
 """
 from __future__ import annotations
 
+import re
 from typing import Sequence
 
 from .models import (
     AggregationSpec, ComparisonFilter, EntityDescriptor, LogicalFilter,
     RelationDescriptor, RelationalQuery,
 )
+from .normalize import _parse_agg_field
+
+
+_COLUMN_REFERENCE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?")
+
+
+def _references_declared_aggregate(expression: str, req: RelationalQuery) -> bool:
+    """Recognize a redundant projection of an existing, separately validated measure."""
+    parsed = _parse_agg_field(expression)
+    if parsed is None:
+        return False
+    operation, operand = parsed
+    if not _COLUMN_REFERENCE.fullmatch(operand):
+        return False
+    root_prefix = f"{req.root_entity}."
+    return sum(
+        measure.agg == operation
+        and measure.field.removeprefix(root_prefix) == operand.removeprefix(root_prefix)
+        for measure in req.aggregations
+    ) == 1
 
 
 class RelationalQueryContract:
@@ -126,7 +147,7 @@ class RelationalQueryContract:
         if req.group_by and not req.aggregations:
             outputs.add("count")
         for selected in req.select:
-            if selected.expr not in outputs:
+            if selected.expr not in outputs and not _references_declared_aggregate(selected.expr, req):
                 column(selected.expr)
         for group in req.group_by:
             column(group.field, group.entity, group.repeated_qualifier_field())
